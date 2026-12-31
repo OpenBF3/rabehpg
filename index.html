@@ -1,0 +1,2727 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محرر الاختبارات البصري الشامل (Typst & Word Style)</title>
+
+    <!-- Google Fonts: Amiri (للطباعة الرسمية للاختبارات) و Cairo (لواجهة المستخدم) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400;1,700&family=Cairo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- KaTeX CSS & JS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+
+    <!-- Marked.js (Markdown Parser للخلفية) -->
+    <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+
+    <!-- Dexie.js (IndexedDB Wrapper) -->
+    <script src="https://cdn.jsdelivr.net/npm/dexie@4.0.8/dist/dexie.min.js"></script>
+
+    <!-- D3 & Function Plot -->
+    <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/function-plot@1.24.0/dist/function-plot.js"></script>
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@0.453.0/dist/umd/lucide.min.js"></script>
+
+    <style>
+        :root {
+            --typst-teal: #15808d;
+            --typst-teal-dark: #0f5f69;
+            --typst-teal-light: #e6f4f5;
+            --word-blue: #185abd;
+            --sheet-font-size: 15.5px;
+        }
+
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #dce2e8;
+            color: #1f2937;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        ::-webkit-scrollbar {
+            width: 7px;
+            height: 7px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+
+        /* حاوية الصفحات المتعددة والتكبير */
+        #pagesWrapper {
+            transform-origin: top center;
+            transition: transform 0.2s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 28px;
+            padding-bottom: 60px;
+        }
+
+        /* ورقة A4 الرسمية المنفصلة */
+        .exam-sheet {
+            width: 210mm;
+            height: 297mm;
+            min-height: 297mm;
+            max-height: 297mm;
+            background: #ffffff;
+            box-shadow: 0 12px 35px rgba(15, 23, 42, 0.16);
+            padding: 12mm 14mm 17mm 14mm;
+            font-family: 'Amiri', 'Times New Roman', serif;
+            font-size: var(--sheet-font-size);
+            line-height: 1.65;
+            color: #000000;
+            position: relative;
+            user-select: text;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            overflow: hidden;
+        }
+
+        .sheet-content-area {
+            flex: 1;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .sheet-footer {
+            border-top: 1px solid #000000;
+            padding-top: 5px;
+            margin-top: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9em;
+            font-weight: 700;
+            color: #000000;
+            flex-shrink: 0;
+        }
+
+        /* ترويسة وزارة التربية الوطنية الجزائرية */
+        .algerian-header {
+            border-bottom: 2px solid #000;
+            padding-bottom: 8px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: background 0.15s;
+        }
+        .algerian-header:hover {
+            background-color: rgba(21, 128, 141, 0.04);
+        }
+
+        .republic-title {
+            text-align: center;
+            font-weight: 700;
+            font-size: 1.15em;
+            line-height: 1.4;
+        }
+
+        .meta-box {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            border: 1.5px solid #000;
+            padding: 7px 12px;
+            margin-top: 6px;
+            border-radius: 4px;
+            background-color: #fafafa;
+        }
+
+        .exam-banner {
+            text-align: center;
+            border: 2px solid #000;
+            background-color: #f3f4f6;
+            padding: 5px 16px;
+            margin-top: 8px;
+            font-weight: 700;
+            font-size: 1.22em;
+            border-radius: 4px;
+            box-shadow: 2px 2px 0px #000;
+        }
+
+        /* الكتل البصرية القابلة للتحرير المباشر (Visual Document Blocks) */
+        .visual-block {
+            position: relative;
+            border-radius: 4px;
+            padding: 2px 4px;
+            transition: background-color 0.12s ease, box-shadow 0.12s ease;
+        }
+        .visual-block:hover {
+            background-color: rgba(21, 128, 141, 0.03);
+        }
+        .visual-block.is-focused {
+            background-color: rgba(21, 128, 141, 0.05);
+            box-shadow: inset -2px 0 0 var(--typst-teal);
+        }
+
+        .editable-text {
+            outline: none;
+            min-height: 1.4em;
+            cursor: text;
+        }
+        .editable-text:empty::before {
+            content: attr(data-placeholder);
+            color: #9ca3af;
+            font-style: italic;
+        }
+
+        .visual-heading {
+            font-weight: 700;
+            font-size: 1.18em;
+            margin-top: 8px;
+            margin-bottom: 4px;
+            padding: 3px 10px;
+            border-right: 4px solid #000;
+            background-color: #f4f4f5;
+            width: 100%;
+        }
+
+        .visual-subheading {
+            font-weight: 700;
+            font-size: 1.08em;
+            margin-top: 6px;
+            margin-bottom: 2px;
+            text-decoration: underline;
+        }
+
+        .visual-paragraph {
+            text-align: justify;
+            margin-bottom: 3px;
+        }
+
+        .visual-list-item {
+            padding-right: 18px;
+            position: relative;
+            margin-bottom: 2px;
+        }
+        .visual-list-item::before {
+            content: "•";
+            position: absolute;
+            right: 5px;
+            font-weight: bold;
+        }
+
+        .visual-ordered-item {
+            padding-right: 22px;
+            position: relative;
+            margin-bottom: 2px;
+        }
+        .visual-ordered-item::before {
+            content: attr(data-order) ".";
+            position: absolute;
+            right: 2px;
+            font-weight: bold;
+        }
+
+        .visual-callout {
+            border: 1.5px solid #000000;
+            background-color: #f9fafb;
+            padding: 8px 12px;
+            margin: 6px 0;
+            border-radius: 4px;
+        }
+
+        /* تخطيط الأعمدة المزدوجة (نص بجانب رسم بياني أو شكل) */
+        .visual-split-row {
+            display: grid;
+            gap: 12px;
+            align-items: center;
+            margin: 6px 0;
+            width: 100%;
+        }
+        .visual-split-col {
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .visual-hr {
+            border: 0;
+            border-top: 1.5px solid #000;
+            margin: 8px 0;
+        }
+
+        /* المعادلات الرياضية التفاعلية داخل النص وفي الوسط */
+        .inline-math-chip {
+            display: inline-block;
+            padding: 0 3px;
+            border-radius: 4px;
+            cursor: pointer;
+            border-bottom: 1px dashed rgba(21, 128, 141, 0.45);
+            transition: background 0.15s;
+        }
+        .inline-math-chip:hover {
+            background-color: #e0f2fe;
+            border-bottom-color: #0284c7;
+        }
+
+        .block-math-card {
+            text-align: center;
+            padding: 6px 12px;
+            margin: 4px 0;
+            border: 1.5px dashed transparent;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        .block-math-card:hover {
+            border-color: var(--typst-teal);
+            background-color: #f0fdfa;
+        }
+
+        /* الجداول الرياضية (جدول التغيرات / جدول الإشارات) */
+        .exam-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 6px 0;
+            font-size: 0.98em;
+            text-align: center;
+        }
+        .exam-table th, .exam-table td {
+            border: 1.5px solid #000000;
+            padding: 5px 8px;
+        }
+        .exam-table th {
+            background-color: #f0f0f0;
+            font-weight: 700;
+        }
+
+        /* شريط الأدوات العائم فوق الكتل (معادلة / جدول / منحنى / فقرة) */
+        .block-floating-actions {
+            position: absolute;
+            top: 4px;
+            left: 6px;
+            display: none;
+            align-items: center;
+            gap: 4px;
+            background: #1e293b;
+            color: #ffffff;
+            padding: 2px 7px;
+            border-radius: 6px;
+            font-family: 'Cairo', sans-serif;
+            font-size: 11px;
+            font-weight: 700;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+            z-index: 25;
+            direction: rtl;
+        }
+        .visual-block:hover .block-floating-actions,
+        .visual-block.is-focused .block-floating-actions {
+            display: flex;
+        }
+        .block-floating-actions button {
+            padding: 2px 5px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+        .block-floating-actions button:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        /* KaTeX LTR Isolation */
+        .katex, .katex-display {
+            direction: ltr !important;
+            unicode-bidi: isolate !important;
+        }
+        .katex-display {
+            margin: 4px 0 !important;
+        }
+
+        /* حاوية الرسوم البيانية Function Plot */
+        .plot-wrapper {
+            direction: ltr !important;
+            unicode-bidi: isolate !important;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin: 6px auto;
+            padding: 6px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            background: #ffffff;
+            cursor: pointer;
+            max-width: 100%;
+            box-sizing: border-box;
+        }
+        .plot-wrapper.align-right {
+            margin-right: 0;
+            margin-left: auto;
+        }
+        .plot-wrapper.align-left {
+            margin-left: 0;
+            margin-right: auto;
+        }
+        .plot-wrapper.align-center {
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .plot-wrapper svg {
+            max-width: 100% !important;
+            height: auto !important;
+        }
+        .plot-wrapper:hover {
+            border-color: var(--typst-teal);
+        }
+        .plot-caption {
+            direction: rtl;
+            font-family: 'Amiri', serif;
+            font-weight: 700;
+            font-size: 0.95em;
+            margin-top: 4px;
+            color: #111827;
+        }
+        .function-plot text {
+            font-family: 'Times New Roman', serif !important;
+            font-size: 11px !important;
+            fill: #000000 !important;
+        }
+        .function-plot .domain, .function-plot .tick line {
+            stroke: #000000 !important;
+        }
+
+        /* أزرار شريط الأدوات البصري */
+        .tool-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 700;
+            color: #334155;
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            transition: all 0.15s;
+            cursor: pointer;
+        }
+        .tool-btn:hover {
+            background: #f1f5f9;
+            border-color: #94a3b8;
+            color: #0f172a;
+        }
+        .tool-btn.primary {
+            background: var(--typst-teal);
+            color: #ffffff;
+            border-color: var(--typst-teal-dark);
+        }
+        .tool-btn.primary:hover {
+            background: var(--typst-teal-dark);
+        }
+
+        .math-chip {
+            font-family: 'Times New Roman', serif;
+            direction: ltr;
+            padding: 3px 8px;
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 5px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.12s;
+        }
+        .math-chip:hover {
+            background: var(--typst-teal-light);
+            border-color: var(--typst-teal);
+            color: var(--typst-teal-dark);
+        }
+
+        /* تنسيقات الطباعة الحقيقية (PDF / Printer) */
+        #canvasViewport { justify-content: safe center; }
+        @media print {
+            html, body { display: block !important; height: auto !important; }
+            * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            #slashMenu, #toastNotification { display: none !important; }
+            @page {
+                size: A4 portrait;
+                margin: 0;
+            }
+            body {
+                background: #ffffff !important;
+                overflow: visible !important;
+            }
+            #topHeader, #visualToolbar, #outlineSidebar, #backgroundCodeDrawer, #statusBar, .no-print, .block-floating-actions {
+                display: none !important;
+            }
+            #mainArea {
+                display: block !important;
+                height: auto !important;
+                overflow: visible !important;
+            }
+            #canvasViewport {
+                width: 100% !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                background: #ffffff !important;
+                overflow: visible !important;
+            }
+            #pagesWrapper {
+                transform: none !important;
+                gap: 0 !important;
+                padding: 0 !important;
+                display: block !important;
+            }
+            .exam-sheet {
+                width: 210mm !important;
+                height: 297mm !important;
+                min-height: 297mm !important;
+                max-height: 297mm !important;
+                margin: 0 !important;
+                padding: 12mm 14mm 16mm 14mm !important;
+                box-shadow: none !important;
+                border: none !important;
+                page-break-after: always !important;
+                break-after: page !important;
+            }
+            .exam-sheet:last-child {
+                page-break-after: auto !important;
+                break-after: auto !important;
+            }
+            .visual-block, .inline-math-chip, .block-math-card, .plot-wrapper {
+                border: none !important;
+                background: transparent !important;
+                box-shadow: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="flex flex-col h-screen">
+
+    <!-- 1. الشريط العلوي المدمج (بأسلوب Typst & Word) -->
+    <header id="topHeader" class="bg-[#0f5f69] text-white px-3 py-2 flex items-center justify-between gap-2 shadow-sm z-20">
+        <!-- اليمين: الهوية والحفظ -->
+        <div class="flex items-center gap-2">
+            <div class="flex items-center gap-1.5 bg-white/15 px-2.5 py-1 rounded-md">
+                <i data-lucide="file-check-2" class="w-5 h-5 text-amber-300"></i>
+                <span class="font-extrabold text-sm tracking-wide">مُحرّر الاختبارات الشامل</span>
+                <span class="hidden md:inline text-[10px] bg-amber-400 text-gray-900 font-extrabold px-1.5 py-0.2 rounded">Typst & Word</span>
+            </div>
+
+            <button onclick="saveCurrentExam(false)" title="حفظ التعديلات في Dexie.js (Ctrl+S)" class="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1 rounded-md text-xs font-bold shadow transition cursor-pointer">
+                <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                <span>حفظ</span>
+            </button>
+
+            <button onclick="openSavedExamsModal()" class="flex items-center gap-1.5 bg-white/15 hover:bg-white/25 text-white px-2.5 py-1 rounded-md text-xs font-semibold transition cursor-pointer">
+                <i data-lucide="folder-open" class="w-3.5 h-3.5 text-amber-200"></i>
+                <span class="hidden sm:inline">المواضيع المحفوظة</span>
+                <span id="savedCountBadge" class="bg-amber-400 text-gray-900 text-[10px] font-extrabold px-1.5 rounded-full">0</span>
+            </button>
+        </div>
+
+        <!-- الوسط: عنوان الاختبار -->
+        <div class="flex-1 max-w-md mx-2">
+            <input type="text" id="docTitleInput" value="اختبار الفصل الأول في مادة الرياضيات - 3 ثانوي"
+                   class="w-full bg-white/15 hover:bg-white/20 focus:bg-white focus:text-gray-900 text-white placeholder-white/70 text-xs sm:text-sm font-bold text-center py-1 px-3 rounded-md outline-none transition"
+                   placeholder="عنوان الاختبار...">
+        </div>
+
+        <!-- اليسار: القوالب والطباعة -->
+        <div class="flex items-center gap-2">
+            <select id="templateSelector" onchange="loadPresetTemplate(this.value)" class="bg-[#0b474f] hover:bg-[#08353b] text-white text-xs font-semibold py-1.5 px-2.5 rounded-md border border-white/20 outline-none cursor-pointer">
+                <option value="">📄 قوالب المواد الجاهزة...</option>
+                <option value="bac_functions">📐 رياضيات: بكالوريا تجريبي (دوال + منحنى)</option>
+                <option value="physics_split">⚡ فيزياء: دارة / منحنى بجانب الأسئلة</option>
+                <option value="arabic_lang">📖 لغة عربية / أدب: نص + بناء فكري ولغوي</option>
+                <option value="bem_exam">📘 شهادة التعليم المتوسط (BEM)</option>
+                <option value="blank_official">📃 ورقة اختبار رسمية فارغة</option>
+            </select>
+
+            <button onclick="window.print()" class="flex items-center gap-1.5 bg-amber-400 hover:bg-amber-300 text-gray-900 px-3 py-1 rounded-md text-xs font-extrabold shadow transition cursor-pointer">
+                <i data-lucide="printer" class="w-4 h-4"></i>
+                <span>طباعة / PDF</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- 2. شريط الأدوات البصري الشامل (تنسيق Word + تخطيط Typst + عناصر علمية) -->
+    <section id="visualToolbar" class="bg-[#f8fafc] border-b border-gray-300 px-3 py-1.5 flex flex-wrap items-center gap-1.5 shadow-xs z-10">
+        <!-- مجموعة 1: تنسيق النصوص (Bold, Italic, Underline, Align, Font Size) -->
+        <div class="flex items-center gap-1 pl-2 border-l border-gray-300">
+            <button onmousedown="event.preventDefault(); execRichFormat('bold')" class="tool-btn px-2" title="عريض (Ctrl+B)">
+                <i data-lucide="bold" class="w-3.5 h-3.5"></i>
+            </button>
+            <button onmousedown="event.preventDefault(); execRichFormat('italic')" class="tool-btn px-2" title="مائل (Ctrl+I)">
+                <i data-lucide="italic" class="w-3.5 h-3.5"></i>
+            </button>
+            <button onmousedown="event.preventDefault(); execRichFormat('underline')" class="tool-btn px-2" title="تسطير (Ctrl+U)">
+                <i data-lucide="underline" class="w-3.5 h-3.5"></i>
+            </button>
+            <button onmousedown="event.preventDefault(); execRichFormat('hiliteColor', '#fef08a')" class="tool-btn px-2" title="تمييز النص">
+                <i data-lucide="highlighter" class="w-3.5 h-3.5 text-amber-600"></i>
+            </button>
+
+            <div class="h-4 w-[1px] bg-gray-300 mx-0.5"></div>
+
+            <button onclick="setBlockAlignment('right')" class="tool-btn px-2" title="محاذاة لليمين">
+                <i data-lucide="align-right" class="w-3.5 h-3.5"></i>
+            </button>
+            <button onclick="setBlockAlignment('center')" class="tool-btn px-2" title="توسيط">
+                <i data-lucide="align-center" class="w-3.5 h-3.5"></i>
+            </button>
+            <button onclick="setBlockAlignment('left')" class="tool-btn px-2" title="محاذاة لليسار">
+                <i data-lucide="align-left" class="w-3.5 h-3.5"></i>
+            </button>
+            <button onclick="setBlockAlignment('justify')" class="tool-btn px-2" title="ضبط الفقرة">
+                <i data-lucide="align-justify" class="w-3.5 h-3.5"></i>
+            </button>
+
+            <!-- حجم خط الفقرة المحددة -->
+            <select id="blockFontSizeSelect" onchange="setBlockFontSize(this.value)" title="حجم خط الفقرة الحالية" class="border border-gray-300 bg-white rounded-md px-1.5 py-1 text-xs font-bold text-gray-700 outline-none cursor-pointer">
+                <option value="">حجم الفقرة</option>
+                <option value="0.88em">صغير (13pt)</option>
+                <option value="1em">عادي (15pt)</option>
+                <option value="1.15em">متوسط (17pt)</option>
+                <option value="1.3em">كبير (20pt)</option>
+                <option value="1.5em">عنوان بارز (23pt)</option>
+            </select>
+        </div>
+
+        <!-- مجموعة 2: القوائم والهيكلة (Lists, Headings, Callout, Columns) -->
+        <div class="flex items-center gap-1 pl-2 border-l border-gray-300">
+            <button onclick="insertVisualBlock('heading', 'التمرين الأول / الجزء الأول: (06 نقاط)')" class="tool-btn" title="إدراج عنوان رئيسي مؤطر">
+                <i data-lucide="heading-1" class="w-3.5 h-3.5 text-blue-700"></i>
+                <span>عنوان</span>
+            </button>
+            <button onclick="insertVisualBlock('subheading', '1. البناء الفكري / دراسة التغيرات:')" class="tool-btn" title="إدراج عنوان فرعي مسطر">
+                <i data-lucide="heading-2" class="w-3.5 h-3.5 text-indigo-700"></i>
+                <span>فرعي</span>
+            </button>
+            <button onclick="insertVisualBlock('list-item', 'عنصر قائمة نقطية...')" class="tool-btn px-2" title="قائمة نقطية">
+                <i data-lucide="list" class="w-3.5 h-3.5 text-gray-700"></i>
+            </button>
+            <button onclick="insertVisualBlock('ordered-item', 'سؤال مرقم...')" class="tool-btn px-2" title="قائمة مرقمة تلقائياً">
+                <i data-lucide="list-ordered" class="w-3.5 h-3.5 text-gray-700"></i>
+            </button>
+            <button onclick="insertVisualBlock('callout', 'السند / المعطيات: اكتب نص السند أو الملاحظة المؤطرة هنا...')" class="tool-btn" title="إطار سند أو ملاحظة (مفيد للغات والعلوم والاجتماعيات)">
+                <i data-lucide="square-dashed-bottom-code" class="w-3.5 h-3.5 text-amber-700"></i>
+                <span>إطار سند</span>
+            </button>
+            <button onclick="insertSplitLayoutBlock()" class="tool-btn bg-teal-50 border-teal-300 text-teal-900 hover:bg-teal-100" title="وضع نص/أسئلة بجانب منحنى بياني أو جدول (تخطيط عمودين)">
+                <i data-lucide="columns-2" class="w-3.5 h-3.5 text-teal-700"></i>
+                <span>نص بجانب رسم</span>
+            </button>
+        </div>
+
+        <!-- مجموعة 3: الأدوات العلمية والبيانية والجداول -->
+        <div class="flex items-center gap-1 pl-2 border-l border-gray-300">
+            <button onclick="openMathBuilderModal('inline', null)" class="tool-btn primary" title="إدراج معادلة أو رمز علمي داخل السطر">
+                <i data-lucide="sigma" class="w-3.5 h-3.5"></i>
+                <span>معادلة</span>
+            </button>
+            <button onclick="openPlotBuilderModal(null)" class="tool-btn" title="إدراج منحنى بياني قابل للتحجيم والتموضع">
+                <i data-lucide="trending-up" class="w-3.5 h-3.5 text-teal-700"></i>
+                <span>منحنى</span>
+            </button>
+            <button onclick="openTableBuilderModal(null)" class="tool-btn" title="إدراج جدول (مقارنة، تصريف، تغيرات، معطيات)">
+                <i data-lucide="table" class="w-3.5 h-3.5 text-emerald-700"></i>
+                <span>جدول</span>
+            </button>
+            <button onclick="insertVisualBlock('pagebreak', '')" class="tool-btn text-rose-700 border-rose-200 bg-rose-50 hover:bg-rose-100" title="الانتقال إلى صفحة A4 جديدة">
+                <i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i>
+                <span>صفحة +</span>
+            </button>
+        </div>
+
+        <!-- مجموعة 4: الترويسة وحجم الخط العام للورقة -->
+        <div class="flex items-center gap-1">
+            <button onclick="openHeaderModal()" class="tool-btn" title="تعديل ترويسة المؤسسة والمادة والمستوى">
+                <i data-lucide="building-2" class="w-3.5 h-3.5 text-amber-600"></i>
+                <span>الترويسة</span>
+            </button>
+
+            <div class="flex items-center gap-1 bg-white border border-gray-300 rounded-md px-1.5 py-1 text-xs" title="الحجم العام لخط الورقة">
+                <button onclick="changeSheetFontSize(-0.5)" class="px-1 bg-gray-100 hover:bg-gray-200 rounded font-bold cursor-pointer">A-</button>
+                <span id="fontSizeDisplay" class="font-bold px-0.5 text-[11px]">15.5</span>
+                <button onclick="changeSheetFontSize(0.5)" class="px-1 bg-gray-100 hover:bg-gray-200 rounded font-bold cursor-pointer">A+</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. مساحة العمل البصرية الخالصة (مخطط الوثيقة + أوراق A4 التفاعلية) -->
+    <main id="mainArea" class="flex-1 flex overflow-hidden relative">
+        
+        <!-- الشريط الجانبي الأيمن: مخطط الوثيقة (Typst Document Outline) -->
+        <aside id="outlineSidebar" class="hidden md:flex flex-col w-64 bg-[#f1f5f9] border-l border-gray-300 h-full select-none">
+            <div class="p-3 border-b border-gray-300 flex items-center justify-between">
+                <span class="text-xs font-extrabold text-gray-700 flex items-center gap-1.5">
+                    <i data-lucide="list-tree" class="w-4 h-4 text-[#15808d]"></i>
+                    <span>مخطط وثيقة الاختبار</span>
+                </span>
+                <span id="outlinePageCounter" class="text-[11px] font-bold bg-teal-100 text-teal-800 px-2 py-0.5 rounded-full">1 صفحة</span>
+            </div>
+
+            <div id="documentOutlineList" class="flex-1 overflow-y-auto p-2 space-y-1 text-xs">
+                <!-- يتم توليد فهرس التمارين والمسائل والمنحنيات تلقائياً هنا -->
+            </div>
+
+            <!-- تلميح الاختصارات البصرية بأسلوب Typst -->
+            <div class="p-3 bg-white border-t border-gray-200 text-[11px] text-gray-600 space-y-1">
+                <div class="font-bold text-gray-800">💡 تلميحات التحرير البصري:</div>
+                <div>• انقر مباشرة على أي نص للكتابة.</div>
+                <div>• اكتب <code class="bg-gray-100 px-1 rounded font-mono">= </code> في بداية السطر لعنوان تمرين.</div>
+                <div>• اكتب <code class="bg-gray-100 px-1 rounded font-mono">/</code> لفتح قائمة الإدراج السريع.</div>
+                <div>• انقر على أي معادلة أو منحنى لتعديله.</div>
+            </div>
+        </aside>
+
+        <!-- منطقة عرض وتحرير صفحات A4 (Visual Canvas) -->
+        <div id="canvasViewport" class="flex-1 overflow-y-auto p-4 sm:p-8 flex justify-center">
+            <div id="pagesWrapper">
+                <!-- يتم توليد صفحات A4 التفاعلية هنا -->
+            </div>
+        </div>
+
+        <!-- درج الكود المصدري في الخلفية (مخفي افتراضياً - يُفتح عند الحاجة فقط) -->
+        <aside id="backgroundCodeDrawer" class="hidden fixed inset-y-0 left-0 w-full sm:w-96 bg-gray-900 text-gray-100 shadow-2xl z-40 flex flex-col border-r border-gray-700">
+            <div class="px-4 py-3 bg-gray-800 border-b border-gray-700 flex items-center justify-between">
+                <div class="flex items-center gap-2 text-xs font-bold">
+                    <i data-lucide="code-2" class="w-4 h-4 text-teal-400"></i>
+                    <span>المصدر المولد تلقائياً في الخلفية</span>
+                </div>
+                <button onclick="toggleBackgroundCodeDrawer()" class="text-gray-400 hover:text-white p-1 rounded cursor-pointer">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="p-2 bg-gray-800/60 text-[11px] text-gray-400 border-b border-gray-700">
+                يُدار هذا الكود تلقائياً في الخلفية أثناء تحريرك البصري للورقة، ويمكنك نسخه أو تصديره.
+            </div>
+            <textarea id="backgroundCodeOutput" readonly dir="ltr" class="flex-1 w-full bg-gray-950 text-teal-300 font-mono text-xs p-3 outline-none resize-none"></textarea>
+            <div class="p-3 bg-gray-800 border-t border-gray-700 flex justify-end gap-2">
+                <button onclick="copyBackgroundCode()" class="px-3 py-1.5 bg-teal-600 hover:bg-teal-500 text-white rounded text-xs font-bold cursor-pointer">نسخ المصدر</button>
+            </div>
+        </aside>
+    </main>
+
+    <!-- 4. شريط الحالة السفلي (Status Bar) -->
+    <footer id="statusBar" class="bg-[#0f5f69] text-white px-4 py-1 text-xs flex items-center justify-between select-none z-20">
+        <div class="flex items-center gap-3">
+            <span id="saveStatusText" class="flex items-center gap-1.5 font-semibold">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span>
+                <span>محرر بصري متصل (Dexie.js)</span>
+            </span>
+            <span id="currentDocIdBadge" class="bg-white/15 px-2 py-0.5 rounded text-[11px]">وثيقة جديدة</span>
+            <span id="pageCountBadge" class="bg-amber-400 text-gray-900 font-extrabold px-2 py-0.5 rounded text-[11px]">الصفحات: 1</span>
+        </div>
+
+        <div class="flex items-center gap-3 text-[11px]">
+            <!-- زر اختياري لعرض الكود الذي يعمل في الخلفية -->
+            <button onclick="toggleBackgroundCodeDrawer()" class="bg-white/15 hover:bg-white/25 px-2 py-0.5 rounded flex items-center gap-1 cursor-pointer" title="عرض الكود المصدري المُدار في الخلفية">
+                <i data-lucide="terminal" class="w-3 h-3 text-amber-300"></i>
+                <span>الكود في الخلفية</span>
+            </button>
+
+            <div class="flex items-center gap-1 bg-white/15 px-2 py-0.5 rounded">
+                <button onclick="setPreviewZoom(0.75)" class="hover:text-amber-300 px-1 cursor-pointer">75%</button>
+                <button onclick="setPreviewZoom(0.9)" class="hover:text-amber-300 px-1 cursor-pointer">90%</button>
+                <button onclick="setPreviewZoom(1)" class="hover:text-amber-300 px-1 font-bold text-amber-300 cursor-pointer">100%</button>
+                <button onclick="setPreviewZoom(1.15)" class="hover:text-amber-300 px-1 cursor-pointer">115%</button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- =====================================================================
+         قائمة الأوامر السريعة العائمة بأسلوب Typst (/ Slash Command Palette)
+         ===================================================================== -->
+    <div id="slashMenu" class="fixed hidden bg-white rounded-xl shadow-2xl border border-gray-200 w-64 py-1.5 z-50 text-xs">
+        <div class="px-3 py-1 text-[10px] font-extrabold text-gray-400 border-b border-gray-100">إدراج بصري سريع (Typst)</div>
+        <button onclick="executeSlashCommand('math-inline')" class="w-full text-right px-3 py-2 hover:bg-teal-50 flex items-center gap-2 cursor-pointer">
+            <i data-lucide="sigma" class="w-4 h-4 text-teal-600"></i>
+            <div>
+                <div class="font-bold text-gray-800">معادلة رياضية سطرية</div>
+                <div class="text-[10px] text-gray-500">إدراج صيغة KaTeX داخل النص</div>
+            </div>
+        </button>
+        <button onclick="executeSlashCommand('math-block')" class="w-full text-right px-3 py-2 hover:bg-teal-50 flex items-center gap-2 cursor-pointer">
+            <i data-lucide="function-square" class="w-4 h-4 text-indigo-600"></i>
+            <div>
+                <div class="font-bold text-gray-800">معادلة مستقلة في الوسط</div>
+                <div class="text-[10px] text-gray-500">معادلة بارزة في سطر مستقل</div>
+            </div>
+        </button>
+        <button onclick="executeSlashCommand('plot')" class="w-full text-right px-3 py-2 hover:bg-teal-50 flex items-center gap-2 cursor-pointer">
+            <i data-lucide="trending-up" class="w-4 h-4 text-emerald-600"></i>
+            <div>
+                <div class="font-bold text-gray-800">منحنى بياني (Function Plot)</div>
+                <div class="text-[10px] text-gray-500">رسم دالة، مماس، ومقاربات</div>
+            </div>
+        </button>
+        <button onclick="executeSlashCommand('table')" class="w-full text-right px-3 py-2 hover:bg-teal-50 flex items-center gap-2 cursor-pointer">
+            <i data-lucide="table" class="w-4 h-4 text-amber-600"></i>
+            <div>
+                <div class="font-bold text-gray-800">جدول تغيرات أو إشارة</div>
+                <div class="text-[10px] text-gray-500">جدول تفاعلي بالأسهم والقيم</div>
+            </div>
+        </button>
+        <button onclick="executeSlashCommand('heading')" class="w-full text-right px-3 py-2 hover:bg-teal-50 flex items-center gap-2 cursor-pointer">
+            <i data-lucide="heading-2" class="w-4 h-4 text-blue-600"></i>
+            <div>
+                <div class="font-bold text-gray-800">عنوان تمرين جديد</div>
+                <div class="text-[10px] text-gray-500">إطار عنوان تمرين أو مسألة</div>
+            </div>
+        </button>
+        <button onclick="executeSlashCommand('pagebreak')" class="w-full text-right px-3 py-2 hover:bg-rose-50 flex items-center gap-2 cursor-pointer">
+            <i data-lucide="file-plus-2" class="w-4 h-4 text-rose-600"></i>
+            <div>
+                <div class="font-bold text-rose-700">فاصل صفحة A4 جديدة</div>
+                <div class="text-[10px] text-gray-500">الانتقال إلى الورقة الموالية</div>
+            </div>
+        </button>
+    </div>
+
+    <!-- =====================================================================
+         1. علبة حوار ترويسة الورقة الرسمية (Header Settings Modal)
+         ===================================================================== -->
+    <div id="headerModal" class="fixed inset-0 bg-black/55 backdrop-blur-xs hidden items-center justify-center z-50 p-3">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-xl flex flex-col overflow-hidden">
+            <div class="bg-[#0f5f69] text-white px-4 py-3 flex items-center justify-between">
+                <div class="flex items-center gap-2 font-bold">
+                    <i data-lucide="building-2" class="w-5 h-5 text-amber-300"></i>
+                    <span>إعدادات ترويسة ورقة الامتحان الرسمية</span>
+                </div>
+                <button onclick="closeHeaderModal()" class="hover:bg-white/20 p-1 rounded cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div>
+                    <label class="block font-bold text-gray-700 mb-1">مديرية التربية لولاية:</label>
+                    <input type="text" id="hdrDirectorate" value="الجزائر وسط" class="w-full border border-gray-300 rounded-md p-2">
+                </div>
+                <div>
+                    <label class="block font-bold text-gray-700 mb-1">المؤسسة التعليمية:</label>
+                    <input type="text" id="hdrSchool" value="ثانوية الرياضيات بالقبة" class="w-full border border-gray-300 rounded-md p-2">
+                </div>
+                <div>
+                    <label class="block font-bold text-gray-700 mb-1">المستوى والشعبة:</label>
+                    <input type="text" id="hdrLevel" value="السنة الثالثة ثانوي - علوم تجريبية" class="w-full border border-gray-300 rounded-md p-2">
+                </div>
+                <div>
+                    <label class="block font-bold text-gray-700 mb-1">السنة الدراسية:</label>
+                    <input type="text" id="hdrYear" value="2026 / 2027" class="w-full border border-gray-300 rounded-md p-2">
+                </div>
+                <div>
+                    <label class="block font-bold text-gray-700 mb-1">المدة الزمنية:</label>
+                    <input type="text" id="hdrDuration" value="03 ساعات ونصف" class="w-full border border-gray-300 rounded-md p-2">
+                </div>
+                <div>
+                    <label class="block font-bold text-gray-700 mb-1">لافتة عنوان الاختبار:</label>
+                    <input type="text" id="hdrExamBanner" value="اختبار البكالوريا التجريبي في مادة الرياضيات" class="w-full border border-gray-300 rounded-md p-2">
+                </div>
+            </div>
+            <div class="bg-gray-100 px-4 py-3 border-t border-gray-200 flex justify-end gap-2">
+                <button onclick="closeHeaderModal()" class="px-4 py-1.5 rounded-md border border-gray-300 bg-white text-xs font-bold cursor-pointer">إلغاء</button>
+                <button onclick="saveHeaderModal()" class="px-5 py-1.5 rounded-md bg-[#15808d] hover:bg-[#0f5f69] text-white text-xs font-bold cursor-pointer">تطبيق على الورقة</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         2. علبة حوار باني المعادلات الرياضية (KaTeX Visual Math Builder)
+         ===================================================================== -->
+    <div id="mathModal" class="fixed inset-0 bg-black/55 backdrop-blur-xs hidden items-center justify-center z-50 p-3">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl flex flex-col overflow-hidden">
+            <div class="bg-[#15808d] text-white px-4 py-3 flex items-center justify-between">
+                <div class="flex items-center gap-2 font-bold">
+                    <i data-lucide="sigma" class="w-5 h-5 text-amber-300"></i>
+                    <span id="mathModalTitle">إدراج وتعديل المعادلة الرياضية</span>
+                </div>
+                <button onclick="closeMathBuilderModal()" class="hover:bg-white/20 p-1 rounded cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-4 space-y-3 text-xs">
+                <!-- أزرار رموز بصرية سريعة -->
+                <div class="flex flex-wrap gap-1.5 bg-gray-50 p-2 rounded-lg border border-gray-200">
+                    <button class="math-chip" onclick="appendMathBuilder('\\frac{a}{b}')">كسر a/b</button>
+                    <button class="math-chip" onclick="appendMathBuilder('\\sqrt{x}')">جذر √x</button>
+                    <button class="math-chip" onclick="appendMathBuilder('x^{n}')">قوة xⁿ</button>
+                    <button class="math-chip" onclick="appendMathBuilder('u_{n+1}')">متتالية uₙ₊₁</button>
+                    <button class="math-chip" onclick="appendMathBuilder('\\lim_{x \\to +\\infty} f(x)')">نهاية lim</button>
+                    <button class="math-chip" onclick="appendMathBuilder('\\int_{a}^{b} f(x)\\,dx')">تكامل ∫</button>
+                    <button class="math-chip" onclick="appendMathBuilder('\\sum_{k=1}^{n} u_k')">مجموع ∑</button>
+                    <button class="math-chip" onclick="appendMathBuilder('\\vec{u}')">شعاع u⃗</button>
+                    <button class="math-chip" onclick="appendMathBuilder('\\mathbb{R}')">ℝ</button>
+                    <button class="math-chip" onclick="appendMathBuilder('+\\infty')">+∞</button>
+                    <button class="math-chip" onclick="appendMathBuilder('-\\infty')">-∞</button>
+                    <button class="math-chip" onclick="appendMathBuilder('\\leq')">≤</button>
+                    <button class="math-chip" onclick="appendMathBuilder('\\geq')">≥</button>
+                    <button class="math-chip" onclick="appendMathBuilder('\\begin{cases} x + y = 2 \\\\ 2x - y = 1 \\end{cases}')">جملة معادلتين</button>
+                </div>
+
+                <div>
+                    <label class="block font-bold text-gray-700 mb-1">العبارة الرياضية:</label>
+                    <textarea id="mathBuilderInput" rows="2" dir="ltr" oninput="updateMathBuilderPreview()" class="w-full border border-gray-300 rounded-md p-2 font-mono text-sm">f(x) = \frac{2x^3 + 3}{x^2 - 1}</textarea>
+                </div>
+
+                <div class="flex items-center gap-4">
+                    <label class="flex items-center gap-1.5 font-bold cursor-pointer">
+                        <input type="radio" name="mathDisplayType" value="inline" onchange="updateMathBuilderPreview()">
+                        <span>معادلة داخل السطر</span>
+                    </label>
+                    <label class="flex items-center gap-1.5 font-bold cursor-pointer">
+                        <input type="radio" name="mathDisplayType" value="block" checked onchange="updateMathBuilderPreview()">
+                        <span>معادلة مستقلة في وسط الورقة</span>
+                    </label>
+                </div>
+
+                <div class="bg-teal-50/50 border border-teal-200 rounded-lg p-4 min-h-20 flex items-center justify-center">
+                    <div id="mathBuilderPreview" class="text-xl"></div>
+                </div>
+            </div>
+
+            <div class="bg-gray-100 px-4 py-3 border-t border-gray-200 flex items-center justify-end gap-2">
+                <button onclick="closeMathBuilderModal()" class="px-4 py-1.5 rounded-md border border-gray-300 bg-white text-xs font-bold cursor-pointer">إلغاء</button>
+                <button onclick="saveMathFromModal()" class="px-5 py-1.5 rounded-md bg-[#15808d] hover:bg-[#0f5f69] text-white text-xs font-bold shadow cursor-pointer">تأكيد وإدراج في الورقة</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         3. علبة حوار منشئ المنحنيات البيانية (Function Plot Modal)
+         ===================================================================== -->
+    <div id="plotModal" class="fixed inset-0 bg-black/55 backdrop-blur-xs hidden items-center justify-center z-50 p-3">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-5xl max-h-[94vh] flex flex-col overflow-hidden">
+            <div class="bg-[#15808d] text-white px-4 py-3 flex items-center justify-between">
+                <div class="flex items-center gap-2 font-bold">
+                    <i data-lucide="trending-up" class="w-5 h-5 text-amber-300"></i>
+                    <span id="plotModalTitle">منشئ المنحنيات البيانية التفاعلي</span>
+                </div>
+                <button onclick="closePlotBuilderModal()" class="hover:bg-white/20 p-1 rounded cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <div class="lg:col-span-7 space-y-3 text-xs">
+                    <div>
+                        <label class="block font-bold text-gray-700 mb-1">عنوان المنحنى البياني في الورقة:</label>
+                        <input type="text" id="plotCaption" value="التمثيل البياني $(C_f)$ في معلم متعامد ومتجانس" oninput="updateLivePlotPreview()" class="w-full border border-gray-300 rounded-md p-2 font-semibold">
+                    </div>
+
+                    <div class="bg-gray-50 border border-gray-200 rounded-lg p-2.5">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="font-bold text-gray-800">الدوال والمستقيمات الممثلة في المعلم:</span>
+                            <button type="button" onclick="addPlotFunctionRow()" class="bg-[#15808d] hover:bg-[#0f5f69] text-white px-2.5 py-1 rounded text-[11px] font-bold flex items-center gap-1 cursor-pointer">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i> إضافة دالة / مماس
+                            </button>
+                        </div>
+                        <div id="plotFunctionsContainer" class="space-y-2 max-h-36 overflow-y-auto pr-1"></div>
+                    </div>
+
+                    <div class="bg-gray-50 border border-gray-200 rounded-lg p-2.5">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="font-bold text-gray-800">نقاط مميزة على المعلم (الذروة، الانعطاف، التقاطع):</span>
+                            <button type="button" onclick="addPlotPointRow()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded text-[11px] font-bold flex items-center gap-1 cursor-pointer">
+                                <i data-lucide="map-pin" class="w-3.5 h-3.5"></i> إضافة نقطة
+                            </button>
+                        </div>
+                        <div id="plotPointsContainer" class="space-y-1.5 max-h-24 overflow-y-auto pr-1"></div>
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        <div>
+                            <label class="block font-bold text-gray-700 mb-1">مجال x [min, max]:</label>
+                            <div class="flex gap-1" dir="ltr">
+                                <input type="number" id="plotXMin" value="-4" step="0.5" oninput="updateLivePlotPreview()" class="w-1/2 border border-gray-300 rounded p-1.5 text-center font-mono">
+                                <input type="number" id="plotXMax" value="4" step="0.5" oninput="updateLivePlotPreview()" class="w-1/2 border border-gray-300 rounded p-1.5 text-center font-mono">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block font-bold text-gray-700 mb-1">مجال y [min, max]:</label>
+                            <div class="flex gap-1" dir="ltr">
+                                <input type="number" id="plotYMin" value="-4" step="0.5" oninput="updateLivePlotPreview()" class="w-1/2 border border-gray-300 rounded p-1.5 text-center font-mono">
+                                <input type="number" id="plotYMax" value="4" step="0.5" oninput="updateLivePlotPreview()" class="w-1/2 border border-gray-300 rounded p-1.5 text-center font-mono">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block font-bold text-gray-700 mb-1">الأبعاد (عرض × ارتفاع):</label>
+                            <div class="flex gap-1" dir="ltr">
+                                <input type="number" id="plotWidth" value="420" step="10" oninput="updateLivePlotPreview()" class="w-1/2 border border-gray-300 rounded p-1.5 text-center font-mono">
+                                <input type="number" id="plotHeight" value="250" step="10" oninput="updateLivePlotPreview()" class="w-1/2 border border-gray-300 rounded p-1.5 text-center font-mono">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block font-bold text-gray-700 mb-1">تموضع الرسم في الورقة:</label>
+                            <select id="plotAlign" onchange="updateLivePlotPreview()" class="w-full border border-gray-300 rounded p-1.5 font-bold bg-white">
+                                <option value="center">وسط الورقة</option>
+                                <option value="right">محاذاة لليمين</option>
+                                <option value="left">محاذاة لليسار</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <label class="block font-bold text-gray-700 mb-1">تسمية المحورين (x , y):</label>
+                            <div class="flex gap-1" dir="ltr">
+                                <input type="text" id="plotXLabel" value="x" oninput="updateLivePlotPreview()" class="w-1/2 border border-gray-300 rounded p-1.5 text-center font-mono">
+                                <input type="text" id="plotYLabel" value="y" oninput="updateLivePlotPreview()" class="w-1/2 border border-gray-300 rounded p-1.5 text-center font-mono">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block font-bold text-gray-700 mb-1">مقاربات عمودية (x = a):</label>
+                            <input type="text" id="plotVAsym" value="" oninput="updateLivePlotPreview()" dir="ltr" placeholder="مثال: -1, 1" class="w-full border border-gray-300 rounded p-1.5 font-mono">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-gray-700 mb-1">مقاربات أفقية (y = b):</label>
+                            <input type="text" id="plotHAsym" value="" oninput="updateLivePlotPreview()" dir="ltr" placeholder="مثال: 2" class="w-full border border-gray-300 rounded p-1.5 font-mono">
+                        </div>
+                    </div>
+
+                    <label class="flex items-center gap-1.5 cursor-pointer font-bold">
+                        <input type="checkbox" id="plotGrid" checked onchange="updateLivePlotPreview()" class="rounded">
+                        <span>إظهار الشبكة المتعامدة (Grid)</span>
+                    </label>
+                </div>
+
+                <div class="lg:col-span-5 flex flex-col items-center justify-center bg-gray-100 border border-gray-300 rounded-lg p-3">
+                    <span class="text-xs font-bold text-gray-600 mb-2">معاينة حية للمنحنى:</span>
+                    <div id="modalPlotPreview" dir="ltr" class="bg-white border border-gray-300 rounded p-2 shadow-xs overflow-auto max-w-full"></div>
+                    <div id="modalPlotCaptionPreview" class="font-serif font-bold text-sm mt-2 text-gray-900 text-center"></div>
+                </div>
+            </div>
+
+            <div class="bg-gray-100 px-4 py-3 border-t border-gray-200 flex items-center justify-end gap-2">
+                <button onclick="closePlotBuilderModal()" class="px-4 py-1.5 rounded-md border border-gray-300 bg-white text-xs font-bold cursor-pointer">إلغاء</button>
+                <button onclick="savePlotFromModal()" class="px-5 py-1.5 rounded-md bg-[#15808d] hover:bg-[#0f5f69] text-white text-xs font-bold shadow cursor-pointer">تأكيد وإدراج المنحنى</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         4. علبة حوار منشئ جدول التغيرات والإشارة (Table Builder Modal)
+         ===================================================================== -->
+    <div id="tableModal" class="fixed inset-0 bg-black/55 backdrop-blur-xs hidden items-center justify-center z-50 p-3">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
+            <div class="bg-emerald-700 text-white px-4 py-3 flex items-center justify-between">
+                <div class="flex items-center gap-2 font-bold">
+                    <i data-lucide="table" class="w-5 h-5 text-amber-300"></i>
+                    <span id="tableModalTitle">باني جدول التغيرات وجدول الإشارة التفاعلي</span>
+                </div>
+                <button onclick="closeTableBuilderModal()" class="hover:bg-white/20 p-1 rounded cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-4 flex-1 overflow-y-auto space-y-4 text-xs">
+                <div class="flex flex-wrap items-center justify-between gap-2 bg-gray-50 p-2.5 rounded-lg border border-gray-200">
+                    <div class="flex items-center gap-2">
+                        <span class="font-bold text-gray-700">قالب سريع:</span>
+                        <button onclick="loadTablePreset('variation')" class="px-2.5 py-1 bg-white border border-gray-300 hover:bg-emerald-50 rounded font-bold cursor-pointer">جدول تغيرات دالة</button>
+                        <button onclick="loadTablePreset('sign')" class="px-2.5 py-1 bg-white border border-gray-300 hover:bg-emerald-50 rounded font-bold cursor-pointer">جدول إشارة</button>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button onclick="addTableColumn()" class="px-2.5 py-1 bg-emerald-600 text-white rounded font-bold cursor-pointer">+ عمود</button>
+                        <button onclick="removeTableColumn()" class="px-2.5 py-1 bg-rose-600 text-white rounded font-bold cursor-pointer">- عمود</button>
+                        <button onclick="addTableRow()" class="px-2.5 py-1 bg-blue-600 text-white rounded font-bold cursor-pointer">+ سطر</button>
+                        <button onclick="removeTableRow()" class="px-2.5 py-1 bg-amber-600 text-white rounded font-bold cursor-pointer">- سطر</button>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="font-bold text-gray-600">إدراج في الخلية المحددة:</span>
+                    <button class="math-chip" onclick="insertSymbolIntoActiveCell('$-\\infty$')">-∞</button>
+                    <button class="math-chip" onclick="insertSymbolIntoActiveCell('$+\\infty$')">+∞</button>
+                    <button class="math-chip" onclick="insertSymbolIntoActiveCell('$\\nearrow$')">↗ متزايدة</button>
+                    <button class="math-chip" onclick="insertSymbolIntoActiveCell('$\\searrow$')">↘ متناقصة</button>
+                    <button class="math-chip" onclick="insertSymbolIntoActiveCell('$+$')">+</button>
+                    <button class="math-chip" onclick="insertSymbolIntoActiveCell('$-$')">-</button>
+                    <button class="math-chip" onclick="insertSymbolIntoActiveCell('$0$')">0</button>
+                    <button class="math-chip" onclick="insertSymbolIntoActiveCell('$\\parallel$')">|| قيمة ممنوعة</button>
+                </div>
+
+                <div class="overflow-x-auto border border-gray-300 rounded-lg">
+                    <table id="tableBuilderGrid" class="w-full border-collapse text-center"></table>
+                </div>
+
+                <div class="bg-gray-50 p-3 rounded-lg border border-gray-200">
+                    <span class="block font-bold text-gray-600 mb-2">معاينة الجدول في الورقة:</span>
+                    <div id="tableBuilderPreview" class="bg-white p-3 rounded border border-gray-300"></div>
+                </div>
+            </div>
+
+            <div class="bg-gray-100 px-4 py-3 border-t border-gray-200 flex items-center justify-end gap-2">
+                <button onclick="closeTableBuilderModal()" class="px-4 py-1.5 rounded-md border border-gray-300 bg-white text-xs font-bold cursor-pointer">إلغاء</button>
+                <button onclick="saveTableFromModal()" class="px-5 py-1.5 rounded-md bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow cursor-pointer">تأكيد وإدراج الجدول</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         5. نافذة الاختبارات المحفوظة (Dexie.js Saved Exams Modal)
+         ===================================================================== -->
+    <div id="savedExamsModal" class="fixed inset-0 bg-black/50 backdrop-blur-xs hidden items-center justify-center z-50 p-3">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-3xl max-h-[85vh] flex flex-col overflow-hidden">
+            <div class="bg-[#0f5f69] text-white px-4 py-3 flex items-center justify-between">
+                <div class="flex items-center gap-2 font-bold">
+                    <i data-lucide="database" class="w-5 h-5 text-amber-300"></i>
+                    <span>المواضيع والاختبارات المحفوظة محلياً (Dexie.js)</span>
+                </div>
+                <button onclick="closeSavedExamsModal()" class="hover:bg-white/20 p-1 rounded cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-4 flex-1 overflow-y-auto">
+                <div id="savedExamsList" class="space-y-2.5"></div>
+            </div>
+
+            <div class="bg-gray-100 px-4 py-3 border-t border-gray-200 flex items-center justify-between">
+                <span class="text-xs text-gray-600">تُحفظ جميع الوثائق في قاعدة بيانات المتصفح المحلية.</span>
+                <button onclick="closeSavedExamsModal()" class="px-4 py-1.5 rounded-md bg-gray-800 text-white text-xs font-bold cursor-pointer">إغلاق</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- إشعار عائم (Toast Notification) -->
+    <div id="toastNotification" class="fixed bottom-10 left-5 bg-gray-900 text-white px-4 py-2.5 rounded-lg shadow-xl text-xs font-bold flex items-center gap-2 transform translate-y-20 opacity-0 transition-all duration-300 z-50">
+        <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+        <span id="toastMessage">تم الحفظ بنجاح!</span>
+    </div>
+
+    <!-- =====================================================================
+         البرمجة الرئيسية للمحرر البصري (Typst Visual Document Engine + Dexie.js)
+         ===================================================================== -->
+    <script>
+        // 1. قاعدة البيانات المحلية Dexie.js
+        const db = new Dexie("MathExamVisualEditorDB");
+        db.version(1).stores({
+            exams: "++id, title, level, updatedAt"
+        });
+
+        let currentExamId = null;
+        let currentFontSize = 15.5;
+        let currentZoom = 1;
+
+        // نموذج الوثيقة البصري المهيكَل في الذاكرة (AST Blocks) بينما الكود يعمل في الخلفية
+        let docBlocks = [];
+        let activeBlockId = null;
+        let editingBlockId = null;
+        let editingInlineMathRef = null; // { blockId, mathIndex }
+        let activeTableCell = { r: 0, c: 0 };
+        let tableBuilderData = [];
+
+        function uid() {
+            return "blk_" + Math.random().toString(36).slice(2, 9);
+        }
+
+        // 2. القوالب الجزائرية الجاهزة (بنية بصرية + توليد الكود في الخلفية)
+        const PRESET_TEMPLATES = {
+            bac_functions: {
+                title: "اختبار الفصل الأول - بكالوريا تجريبي (شعبة علوم تجريبية)",
+                header: {
+                    directorate: "الجزائر وسط",
+                    school: "ثانوية الرياضيات بالقبة",
+                    level: "السنة الثالثة ثانوي - علوم تجريبية",
+                    year: "2026 / 2027",
+                    duration: "03 ساعات ونصف",
+                    banner: "اختبار البكالوريا التجريبي في مادة الرياضيات"
+                },
+                blocks: [
+                    { id: uid(), type: "heading", text: "التمرين الأول: (05 نقاط)" },
+                    { id: uid(), type: "paragraph", text: "نعتبر في مجموعة الأعداد المركبة $\\mathbb{C}$ المعادلة ذات المجهول $z$ التالية:" },
+                    { id: uid(), type: "math-block", tex: "(E): \\quad z^2 - 4z + 8 = 0" },
+                    { id: uid(), type: "paragraph", text: "1. حل في $\\mathbb{C}$ المعادلة $(E)$، ثم اكتب الحلين $z_1$ و $z_2$ على الشكل الأسي." },
+                    { id: uid(), type: "paragraph", text: "2. المستوي المركب منسوب إلى المعلم المتعامد والمتجانس $(O; \\vec{u}, \\vec{v})$، نعتبر النقط $A$، $B$ و $C$ التي لاحقاتها على الترتيب: $z_A = 2 + 2i$، $z_B = \\overline{z_A}$ و $z_C = -2i$." },
+                    { id: uid(), type: "list-item", text: "أ) احسب الطويلة وعمدة للعدد المركب $\\frac{z_A - z_C}{z_B - z_C}$، ثم استنتج طبيعة المثلث $ABC$." },
+                    { id: uid(), type: "list-item", text: "ب) عين لاحقة النقطة $D$ حتى يكون الرباعي $ABCD$ مربعاً." },
+                    { id: uid(), type: "hr" },
+                    { id: uid(), type: "heading", text: "التمرين الثاني: (05 نقاط)" },
+                    { id: uid(), type: "paragraph", text: "لتكن المتتالية العددية $(u_n)$ المعرفة بحدها الأول $u_0 = 1$ ومن أجل كل عدد طبيعي $n$:" },
+                    { id: uid(), type: "math-block", tex: "u_{n+1} = \\frac{3u_n + 2}{u_n + 4}" },
+                    { id: uid(), type: "paragraph", text: "1. برهن بالتراجع أنه من أجل كل عدد طبيعي $n$: $0 < u_n < 1$." },
+                    { id: uid(), type: "paragraph", text: "2. ادرس اتجاه تغير المتتالية $(u_n)$، ثم استنتج أنها متقاربة." },
+                    { id: uid(), type: "pagebreak" },
+                    { id: uid(), type: "heading", text: "المسألة: (10 نقاط)" },
+                    { id: uid(), type: "paragraph", text: "الجزء الأول: نعتبر الدالة العددية $g$ المعرفة على $\\mathbb{R}$ كما يلي: $g(x) = x^3 - 3x - 3$." },
+                    { id: uid(), type: "paragraph", text: "1. احسب $\\lim_{x \\to -\\infty} g(x)$ و $\\lim_{x \\to +\\infty} g(x)$." },
+                    { id: uid(), type: "paragraph", text: "2. ادرس اتجاه تغير الدالة $g$ على $\\mathbb{R}$، ثم شكل جدول تغيراتها." },
+                    { id: uid(), type: "paragraph", text: "الجزء الثاني: لتكن الدالة $f$ المعرفة على $\\mathbb{R} - \\{-1; 1\\}$ كما هو موضح في المنحنى المقابل (انقر على المنحنى لتعديله):" },
+                    {
+                        id: uid(),
+                        type: "plot",
+                        config: {
+                            caption: "الشكل (1): المنحنى البياني $(C_f)$ والمستقيم المقارب المائل $(\\Delta)$",
+                            functions: [
+                                { fn: "(2*x^3 + 3)/(x^2 - 1)", style: "solid", color: "#000000", width: 2 },
+                                { fn: "2*x", style: "dashed", color: "#374151", width: 1.5 }
+                            ],
+                            points: [{ x: 0, y: -3, label: "A(0,-3)" }],
+                            xDomain: [-5, 5], yDomain: [-8, 8], vAsym: [-1, 1], hAsym: [],
+                            width: 440, height: 255, align: "center", xLabel: "x", yLabel: "y", grid: true
+                        }
+                    },
+                    { id: uid(), type: "paragraph", text: "3. استنتج اتجاه تغير الدالة $f$ وشكل جدول تغيراتها (انقر على الجدول لتعديله):" },
+                    {
+                        id: uid(),
+                        type: "table",
+                        data: [
+                            ["$x$", "$-\\infty$", "", "$-1$", "", "$0$", "", "$1$", "", "$\\alpha$", "", "$+\\infty$"],
+                            ["**$f'(x)$**", "", "$+$", "$\\parallel$", "$+$", "$0$", "$-$", "$\\parallel$", "$-$", "$0$", "$+$", ""],
+                            ["**$f(x)$**", "$-\\infty$", "$\\nearrow$", "$+\\infty \\,\\parallel\\, -\\infty$", "$\\nearrow$", "$-3$", "$\\searrow$", "$-\\infty \\,\\parallel\\, +\\infty$", "$\\searrow$", "$f(\\alpha)$", "$\\nearrow$", "$+\\infty$"]
+                        ]
+                    }
+                ]
+            },
+            physics_split: {
+                title: "اختبار الفصل الأول في العلوم الفيزيائية - 3 ثانوي",
+                header: {
+                    directorate: "بجاية",
+                    school: "ثانوية ابن سينا",
+                    level: "السنة الثالثة ثانوي - تقني رياضي",
+                    year: "2026 / 2027",
+                    duration: "03 ساعات",
+                    banner: "اختبار الفصل الأول في مادة العلوم الفيزيائية"
+                },
+                blocks: [
+                    { id: uid(), type: "heading", text: "التمرين الأول: دراسة تطور جملة كيميائية (07 نقاط)" },
+                    {
+                        id: uid(),
+                        type: "split-row",
+                        ratio: "55% 45%",
+                        leftText: "نمزج في اللحظة $t = 0$ حجماً $V_1 = 50\\text{ mL}$ من محلول يود البوتاسيوم $(K^+ + I^-)$ تركيزه المولي $C_1$ مع حجم $V_2 = 50\\text{ mL}$ من الماء الأكسجيني $H_2O_2$.<br><b>1.</b> اكتب معادلة التفاعل المنمذج للتحول الكيميائي الحادث.<br><b>2.</b> بالاعتماد على البيان المقابل، حدد زمن نصف التفاعل $t_{1/2}$.<br><b>3.</b> احسب السرعة الحجمية للتفاعل عند اللحظة $t = 4\\text{ min}$.",
+                        plotConfig: {
+                            caption: "الشكل (1): تطور كمية مادة ثنائي اليود $n(I_2)$ بدلالة الزمن",
+                            functions: [{ fn: "4*(1 - exp(-0.35*x))", style: "solid", color: "#000000", width: 2 }],
+                            points: [{ x: 2, y: 2, label: "t1/2" }],
+                            xDomain: [0, 12], yDomain: [0, 5], vAsym: [], hAsym: [4],
+                            width: 290, height: 195, align: "center", xLabel: "t (min)", yLabel: "n (mmol)", grid: true
+                        }
+                    },
+                    { id: uid(), type: "hr" },
+                    { id: uid(), type: "heading", text: "التمرين الثاني: الظواهر الكهربائية (06 نقاط)" },
+                    { id: uid(), type: "ordered-item", text: "نحقق دارة كهربائية تتكون من مولد توتر ثابت $E = 6\\text{ V}$، ناقل أومي مقاومته $R = 100\\,\\Omega$ ومكثفة سعتها $C$." },
+                    { id: uid(), type: "ordered-item", text: "جد المعادلة التفاضلية التي يحققها التوتر $u_C(t)$ بين طرفي المكثفة أثناء الشحن." }
+                ]
+            },
+            arabic_lang: {
+                title: "اختبار الفصل الأول في مادة اللغة العربية وآدابها",
+                header: {
+                    directorate: "قسنطينة",
+                    school: "ثانوية مالك بن نبي",
+                    level: "السنة الثانية ثانوي - آداب وفلسفة",
+                    year: "2026 / 2027",
+                    duration: "ساعتان (02 سا)",
+                    banner: "اختبار الفصل الأول في مادة اللغة العربية وآدابها"
+                },
+                blocks: [
+                    { id: uid(), type: "heading", text: "السند النصي:" },
+                    { id: uid(), type: "callout", text: "« إنّ نهضة الأمم لا تُقاس بما تملكه من ثروات مادية فحسب، بل بما تُنشئه من عقولٍ مفكرةٍ وأقلامٍ صادقةٍ تخدم الحقيقة وترتقي بالوعي الإنساني نحو آفاق الإبداع والمسؤولية... »" },
+                    { id: uid(), type: "subheading", text: "أولاً: البناء الفكري (10 نقاط)" },
+                    { id: uid(), type: "ordered-item", text: "ما القضية الأساسية التي يعالجها الكاتب في هذا النص؟ وضحها بأسلوبك الخاص." },
+                    { id: uid(), type: "ordered-item", text: "استخرج من النص مقومات نهضة الأمم كما يراها الكاتب." },
+                    { id: uid(), type: "ordered-item", text: "لخص مضمون السند في فقرة وجيزة لا تتعدى ثلاثة أسطر مراعياً سلامة اللغة." },
+                    { id: uid(), type: "subheading", text: "ثانياً: البناء اللغوي (06 نقاط)" },
+                    { id: uid(), type: "ordered-item", text: "أعرب ما تحته خط في النص إعراب مفردات وما بين قوسين إعراب جمل." },
+                    { id: uid(), type: "ordered-item", text: "حدد نوع الصورة البيانية في عبارة <b>« ترتقي بالوعي الإنساني »</b> واشرحها مبيناً سر بلاغتها." },
+                    { id: uid(), type: "subheading", text: "ثالثاً: الوضعية الإدماجية (04 نقاط)" },
+                    { id: uid(), type: "paragraph", text: "اكتب فقرة حجاجية تقنع فيها زملاءك بأهمية المطالعة والبحث العلمي في بناء شخصية الطالب، موظفاً أسلوب الشرط وتشبيهاً بليغاً." }
+                ]
+            },
+            bem_exam: {
+                title: "اختبار تجريبي لشهادة التعليم المتوسط - 4 متوسط",
+                header: {
+                    directorate: "سطيف",
+                    school: "متوسطة الأمير عبد القادر",
+                    level: "السنة الرابعة متوسط (BEM)",
+                    year: "2026 / 2027",
+                    duration: "ساعتان (02 سا)",
+                    banner: "اختبار الفصل الأول في مادة الرياضيات"
+                },
+                blocks: [
+                    { id: uid(), type: "heading", text: "التمرين الأول: (03 نقاط)" },
+                    { id: uid(), type: "paragraph", text: "ليكن العددان الحقيقيان $A$ و $B$ حيث:" },
+                    { id: uid(), type: "math-block", tex: "A = \\frac{7}{3} - \\frac{2}{3} \\div \\frac{8}{7} \\qquad ; \\qquad B = 3\\sqrt{20} - \\sqrt{45} + \\sqrt{5}" },
+                    { id: uid(), type: "paragraph", text: "1. احسب العدد $A$ واكتبه على شكل كسر غير قابل للاختزال." },
+                    { id: uid(), type: "paragraph", text: "2. اكتب العدد $B$ على الشكل $a\\sqrt{5}$ حيث $a$ عدد طبيعي." },
+                    { id: uid(), type: "hr" },
+                    { id: uid(), type: "heading", text: "الوضعية الإدماجية: (08 نقاط)" },
+                    { id: uid(), type: "paragraph", text: "تقترح وكالة لكراء السيارات صيغتين: الصيغة الأولى $f(x) = 2500x$ والصيغة الثانية $g(x) = 1500x + 4000$." },
+                    {
+                        id: uid(),
+                        type: "plot",
+                        config: {
+                            caption: "التمثيل البياني للدالتين $f$ و $g$ (التراتيب بآلاف الدنانير)",
+                            functions: [
+                                { fn: "2.5*x", style: "solid", color: "#000000", width: 2 },
+                                { fn: "1.5*x + 4", style: "dashed", color: "#374151", width: 2 }
+                            ],
+                            points: [{ x: 4, y: 10, label: "M(4,10)" }],
+                            xDomain: [0, 8], yDomain: [0, 20], vAsym: [], hAsym: [],
+                            width: 440, height: 250, align: "center", xLabel: "x", yLabel: "y", grid: true
+                        }
+                    }
+                ]
+            },
+            blank_official: {
+                title: "موضوع اختبار جديد",
+                header: {
+                    directorate: "...................",
+                    school: "....................................",
+                    level: "....................................",
+                    year: "2026 / 2027",
+                    duration: "ساعتان (02 سا)",
+                    banner: "اختبار الفصل الأول في مادة الرياضيات"
+                },
+                blocks: [
+                    { id: uid(), type: "heading", text: "التمرين الأول: (06 نقاط)" },
+                    { id: uid(), type: "paragraph", text: "اكتب نص التمرين الأول هنا مباشرة، أو اكتب / لفتح قائمة الإدراج السريع..." }
+                ]
+            }
+        };
+
+        // 3. تهيئة المحرر البصري عند التحميل
+        window.addEventListener("DOMContentLoaded", async () => {
+            lucide.createIcons();
+
+            try {
+            const count = await db.exams.count();
+            if (count === 0) {
+                await db.exams.bulkAdd([
+                    {
+                        title: PRESET_TEMPLATES.bac_functions.title,
+                        level: PRESET_TEMPLATES.bac_functions.header.level,
+                        headerData: PRESET_TEMPLATES.bac_functions.header,
+                        blocks: PRESET_TEMPLATES.bac_functions.blocks,
+                        updatedAt: new Date().toISOString()
+                    },
+                    {
+                        title: PRESET_TEMPLATES.bem_exam.title,
+                        level: PRESET_TEMPLATES.bem_exam.header.level,
+                        headerData: PRESET_TEMPLATES.bem_exam.header,
+                        blocks: PRESET_TEMPLATES.bem_exam.blocks,
+                        updatedAt: new Date(Date.now() - 3600000).toISOString()
+                    }
+                ]);
+            }
+
+            await refreshSavedCount();
+
+            const latestExam = await db.exams.orderBy("updatedAt").reverse().first();
+            if (latestExam && Array.isArray(latestExam.blocks)) {
+                loadExamObject(latestExam);
+            } else {
+                loadPresetTemplate("bac_functions");
+            }
+            } catch (err) {
+                console.error(err);
+                loadPresetTemplate("bac_functions");
+                showToast("التخزين المحلي غير متاح في هذا المتصفح");
+            }
+            document.fonts.ready.then(renderVisualDocument);
+
+            // إغلاق قائمة الاختصارات / عند النقر خارجها
+            document.addEventListener("click", (e) => {
+                const slashMenu = document.getElementById("slashMenu");
+                if (!slashMenu.contains(e.target)) {
+                    slashMenu.classList.add("hidden");
+                }
+            });
+
+            // اختصار الحفظ Ctrl+S
+            document.addEventListener("keydown", (e) => {
+                if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+                    e.preventDefault();
+                    saveCurrentExam(false);
+                }
+            });
+        });
+
+        // 4. محرك التصيير البصري متعدد الصفحات (Visual WYSIWYG Canvas + Auto Pagination)
+        function createOfficialHeaderHTML() {
+            const now = new Date();
+            const monthsAr = ["جانفي", "فيفري", "مارس", "أفريل", "ماي", "جوان", "جويلية", "أوت", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+            const dateStr = `${monthsAr[now.getMonth()]} ${now.getFullYear()}`;
+
+            const dir = escapeHtml(document.getElementById("hdrDirectorate").value);
+            const school = escapeHtml(document.getElementById("hdrSchool").value);
+            const level = escapeHtml(document.getElementById("hdrLevel").value);
+            const year = escapeHtml(document.getElementById("hdrYear").value);
+            const duration = escapeHtml(document.getElementById("hdrDuration").value);
+            const banner = escapeHtml(document.getElementById("hdrExamBanner").value);
+
+            return `
+                <div class="algerian-header" onclick="openHeaderModal()" title="انقر لتعديل ترويسة المؤسسة والمستوى">
+                    <div class="republic-title">
+                        <div>الجمهورية الجزائرية الديمقراطية الشعبية</div>
+                        <div>وزارة التربية الوطنية</div>
+                    </div>
+                    <div class="meta-box">
+                        <div class="text-right space-y-0.5 font-bold text-[0.95em]">
+                            <div>مديرية التربية لولاية: <span class="font-normal">${dir}</span></div>
+                            <div>المؤسسة: <span class="font-normal">${school}</span></div>
+                            <div>المستوى: <span class="font-normal">${level}</span></div>
+                        </div>
+                        <div class="text-left space-y-0.5 font-bold text-[0.95em]">
+                            <div>السنة الدراسية: <span class="font-normal">${year}</span></div>
+                            <div>المدة: <span class="font-normal">${duration}</span></div>
+                            <div>التاريخ: <span class="font-normal">${dateStr}</span></div>
+                        </div>
+                    </div>
+                    <div class="exam-banner">${banner}</div>
+                </div>
+            `;
+        }
+
+        function createSheetPageElement(pageIndex, includeHeader) {
+            const sheet = document.createElement("div");
+            sheet.className = "exam-sheet";
+            sheet.dataset.pageNumber = pageIndex + 1;
+
+            const contentArea = document.createElement("div");
+            contentArea.className = "sheet-content-area";
+
+            if (includeHeader) {
+                contentArea.innerHTML = createOfficialHeaderHTML();
+            }
+
+            const footer = document.createElement("div");
+            footer.className = "sheet-footer";
+            footer.innerHTML = `
+                <span class="footer-page-num">الصفحة 1 من 1</span>
+                <span class="footer-hint">انتهى — بالتوفيق</span>
+            `;
+
+            sheet.appendChild(contentArea);
+            sheet.appendChild(footer);
+            return sheet;
+        }
+
+        function renderVisualDocument() {
+            const pagesWrapper = document.getElementById("pagesWrapper");
+            const viewport = document.getElementById("canvasViewport");
+            const oldScroll = viewport.scrollTop;
+            pagesWrapper.innerHTML = "";
+
+            let currentPageIdx = 0;
+            let currentSheet = createSheetPageElement(currentPageIdx, true);
+            pagesWrapper.appendChild(currentSheet);
+
+            let orderedCounter = 0;
+
+            docBlocks.forEach((block, index) => {
+                if (block.type === "ordered-item") {
+                    orderedCounter++;
+                    block._orderNumber = orderedCounter;
+                } else if (block.type === "heading" || block.type === "subheading" || block.type === "hr" || block.type === "pagebreak") {
+                    orderedCounter = 0;
+                }
+
+                if (block.type === "pagebreak") {
+                    currentPageIdx++;
+                    currentSheet = createSheetPageElement(currentPageIdx, false);
+                    pagesWrapper.appendChild(currentSheet);
+                    return;
+                }
+
+                const blockEl = createVisualBlockDOM(block, index);
+                const contentArea = currentSheet.querySelector(".sheet-content-area");
+                contentArea.appendChild(blockEl);
+                if (blockEl.drawPlot) blockEl.drawPlot();
+
+                // الترحيل التلقائي إلى صفحة A4 جديدة عند امتلاء الورقة
+                if (contentArea.scrollHeight > contentArea.clientHeight + 2 && contentArea.children.length > 1) {
+                    contentArea.removeChild(blockEl);
+                    currentPageIdx++;
+                    currentSheet = createSheetPageElement(currentPageIdx, false);
+                    pagesWrapper.appendChild(currentSheet);
+                    currentSheet.querySelector(".sheet-content-area").appendChild(blockEl);
+                }
+            });
+
+            // تحديث ترقيم الصفحات في التذييل والمخطط الجانبي
+            const allSheets = pagesWrapper.querySelectorAll(".exam-sheet");
+            const totalPages = allSheets.length;
+            allSheets.forEach((sheet, idx) => {
+                const pageNumEl = sheet.querySelector(".footer-page-num");
+                const hintEl = sheet.querySelector(".footer-hint");
+                if (pageNumEl) pageNumEl.textContent = `الصفحة ${idx + 1} من ${totalPages}`;
+                if (hintEl) hintEl.textContent = idx < totalPages - 1 ? "اقلب الصفحة ↺" : "انتهى — بالتوفيق";
+            });
+
+            const pageCountBadge = document.getElementById("pageCountBadge");
+            if (pageCountBadge) pageCountBadge.textContent = `الصفحات: ${totalPages}`;
+            const outlineCounter = document.getElementById("outlinePageCounter");
+            if (outlineCounter) outlineCounter.textContent = `${totalPages} ${totalPages > 1 ? "صفحات" : "صفحة"}`;
+
+            syncBackgroundCode();
+            renderDocumentOutline();
+            viewport.scrollTop = oldScroll;
+        }
+
+        // إنشاء العنصر البصري لكل كتلة (عنوان، فقرة، قائمة، تخطيط عمودين، معادلة، منحنى، جدول)
+        function createVisualBlockDOM(block, index) {
+            const wrapper = document.createElement("div");
+            wrapper.className = `visual-block ${activeBlockId === block.id ? "is-focused" : ""}`;
+            wrapper.dataset.blockId = block.id;
+
+            // شريط التحكم العائم للكتلة (نقل للأعلى/للأسفل، إضافة فقرة، حذف)
+            const toolbar = document.createElement("div");
+            toolbar.className = "block-floating-actions no-print";
+            toolbar.innerHTML = `
+                <button type="button" onclick="event.stopPropagation(); moveBlock(${index}, -1)" title="تحريك لأعلى">↑</button>
+                <button type="button" onclick="event.stopPropagation(); moveBlock(${index}, 1)" title="تحريك لأسفل">↓</button>
+                <button type="button" onclick="event.stopPropagation(); insertBlockAfter(${index}, 'paragraph')" title="إضافة سطر بعده">+ سطر</button>
+                <button type="button" onclick="event.stopPropagation(); deleteBlockById('${block.id}')" class="text-rose-300 hover:text-white" title="حذف">✕</button>
+            `;
+            wrapper.appendChild(toolbar);
+
+            const textBlockTypes = ["heading", "subheading", "paragraph", "list-item", "ordered-item", "callout"];
+
+            if (textBlockTypes.includes(block.type)) {
+                const editable = document.createElement("div");
+                editable.contentEditable = "true";
+                const typeClassMap = {
+                    "heading": "visual-heading",
+                    "subheading": "visual-subheading",
+                    "list-item": "visual-list-item",
+                    "ordered-item": "visual-ordered-item",
+                    "callout": "visual-callout",
+                    "paragraph": "visual-paragraph"
+                };
+                editable.className = "editable-text " + (typeClassMap[block.type] || "visual-paragraph");
+                if (block.type === "ordered-item") {
+                    editable.dataset.order = block._orderNumber || 1;
+                }
+                if (block.align) editable.style.textAlign = block.align;
+                if (block.fontSize) editable.style.fontSize = block.fontSize;
+
+                editable.dataset.placeholder = block.type === "heading" ? "عنوان التمرين أو الجزء..." : "اكتب النص هنا أو اضغط / للإدراج...";
+
+                // عرض النص البصري المنسق مع معادلات KaTeX القابلة للنقر
+                editable.innerHTML = renderRichTextWithInteractiveMath(block.text, block.id);
+
+                editable.addEventListener("focus", () => {
+                    activeBlockId = block.id;
+                    document.querySelectorAll(".visual-block").forEach(b => b.classList.remove("is-focused"));
+                    wrapper.classList.add("is-focused");
+                    const sizeSelect = document.getElementById("blockFontSizeSelect");
+                    if (sizeSelect) sizeSelect.value = block.fontSize || "";
+                });
+
+                editable.addEventListener("input", () => {
+                    const serialized = extractRichTextWithTexFromEditable(editable);
+                    block.text = serialized;
+
+                    if (block.type === "paragraph" && /^=(\s|&nbsp;)/.test(block.text)) {
+                        block.type = "heading";
+                        block.text = block.text.replace(/^=(\s|&nbsp;)/, "");
+                        renderVisualDocument();
+                        focusBlockById(block.id);
+                        return;
+                    }
+
+                    if (serialized.endsWith("/")) {
+                        openSlashMenuNearElement(editable, block.id);
+                    }
+
+                    syncBackgroundCode();
+                    renderDocumentOutline();
+                });
+
+                editable.addEventListener("blur", () => {
+                    editable.innerHTML = renderRichTextWithInteractiveMath(block.text, block.id);
+                    attachInlineMathClickHandlers(editable, block.id);
+                });
+
+                editable.addEventListener("keydown", (e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                        e.preventDefault();
+                        const nextType = (block.type === "list-item" || block.type === "ordered-item") ? block.type : "paragraph";
+                        const newBlk = { id: uid(), type: nextType, text: "" };
+                        docBlocks.splice(index + 1, 0, newBlk);
+                        renderVisualDocument();
+                        focusBlockById(newBlk.id);
+                    }
+                });
+
+                attachInlineMathClickHandlers(editable, block.id);
+                wrapper.appendChild(editable);
+
+            } else if (block.type === "split-row") {
+                // تخطيط عمودين: نص/أسئلة على اليمين ومنحنى بياني قابل للتحجيم على اليسار
+                const splitContainer = document.createElement("div");
+                splitContainer.className = "visual-split-row";
+                splitContainer.style.gridTemplateColumns = block.ratio || "55% 45%";
+
+                const textCol = document.createElement("div");
+                textCol.className = "visual-split-col";
+                const editable = document.createElement("div");
+                editable.contentEditable = "true";
+                editable.className = "editable-text visual-paragraph";
+                if (block.align) editable.style.textAlign = block.align;
+                if (block.fontSize) editable.style.fontSize = block.fontSize;
+                editable.innerHTML = renderRichTextWithInteractiveMath(block.leftText || "", block.id);
+
+                editable.addEventListener("focus", () => {
+                    activeBlockId = block.id;
+                    document.querySelectorAll(".visual-block").forEach(b => b.classList.remove("is-focused"));
+                    wrapper.classList.add("is-focused");
+                });
+                editable.addEventListener("input", () => {
+                    block.leftText = extractRichTextWithTexFromEditable(editable);
+                    syncBackgroundCode();
+                });
+                editable.addEventListener("blur", () => {
+                    editable.innerHTML = renderRichTextWithInteractiveMath(block.leftText || "", block.id);
+                    attachInlineMathClickHandlers(editable, block.id);
+                });
+                attachInlineMathClickHandlers(editable, block.id);
+                textCol.appendChild(editable);
+
+                const plotCol = document.createElement("div");
+                plotCol.className = "visual-split-col";
+                const plotContainer = document.createElement("div");
+                plotContainer.className = "plot-wrapper align-center";
+                plotContainer.title = "انقر لتعديل المنحنى البياني أو أبعاده";
+
+                const targetDiv = document.createElement("div");
+                const uniqueId = `plot-split-${block.id}`;
+                targetDiv.id = uniqueId;
+                plotContainer.appendChild(targetDiv);
+
+                if (block.plotConfig && block.plotConfig.caption) {
+                    const cap = document.createElement("div");
+                    cap.className = "plot-caption";
+                    cap.innerHTML = renderInlineTexStatic(block.plotConfig.caption);
+                    plotContainer.appendChild(cap);
+                }
+
+                plotContainer.addEventListener("click", () => openPlotBuilderModal(block.id));
+                plotCol.appendChild(plotContainer);
+
+                // أزرار سريعة للتحكم في نسبة تقسيم العمودين (50/50 أو 60/40) وعكس الاتجاه
+                const ratioBar = document.createElement("div");
+                ratioBar.className = "no-print flex items-center justify-center gap-1 mt-1 text-[10px] font-sans";
+                ratioBar.innerHTML = `
+                    <button type="button" onclick="updateSplitRatio('${block.id}', '60% 40%')" class="px-1.5 py-0.5 bg-gray-100 hover:bg-teal-100 rounded border border-gray-300 cursor-pointer">60% نص / 40% رسم</button>
+                    <button type="button" onclick="updateSplitRatio('${block.id}', '50% 50%')" class="px-1.5 py-0.5 bg-gray-100 hover:bg-teal-100 rounded border border-gray-300 cursor-pointer">50% / 50%</button>
+                    <button type="button" onclick="swapSplitColumns('${block.id}')" class="px-1.5 py-0.5 bg-gray-100 hover:bg-amber-100 rounded border border-gray-300 cursor-pointer">⇄ عكس الموضع</button>
+                `;
+                plotCol.appendChild(ratioBar);
+
+                if (block.reversed) {
+                    splitContainer.appendChild(plotCol);
+                    splitContainer.appendChild(textCol);
+                } else {
+                    splitContainer.appendChild(textCol);
+                    splitContainer.appendChild(plotCol);
+                }
+
+                wrapper.appendChild(splitContainer);
+
+                wrapper.drawPlot = () => { if (block.plotConfig) executeFunctionPlot(targetDiv, block.plotConfig); };
+
+            } else if (block.type === "math-block") {
+                const card = document.createElement("div");
+                card.className = "block-math-card";
+                card.title = "انقر لتعديل هذه المعادلة بصرياً";
+                try {
+                    card.innerHTML = katex.renderToString(block.tex, { displayMode: true, throwOnError: false });
+                } catch {
+                    card.textContent = block.tex;
+                }
+                card.addEventListener("click", () => openMathBuilderModal("block", block.id));
+                wrapper.appendChild(card);
+
+            } else if (block.type === "plot") {
+                const alignClass = block.config?.align === "right" ? "align-right" : block.config?.align === "left" ? "align-left" : "align-center";
+                const plotContainer = document.createElement("div");
+                plotContainer.className = `plot-wrapper ${alignClass}`;
+                if (block.config?.width) {
+                    plotContainer.style.width = `${block.config.width + 16}px`;
+                }
+                plotContainer.title = "انقر لتعديل المنحنى البياني، حجمه، أو تموضعه";
+
+                const targetDiv = document.createElement("div");
+                const uniqueId = `plot-dom-${block.id}`;
+                targetDiv.id = uniqueId;
+                plotContainer.appendChild(targetDiv);
+
+                if (block.config && block.config.caption) {
+                    const cap = document.createElement("div");
+                    cap.className = "plot-caption";
+                    cap.innerHTML = renderInlineTexStatic(block.config.caption);
+                    plotContainer.appendChild(cap);
+                }
+
+                // شريط تحكم سريع في الحجم والتموضع أسفل المنحنى (يختفي عند الطباعة)
+                const quickPlotControls = document.createElement("div");
+                quickPlotControls.className = "no-print flex items-center gap-1 mt-1.5 pt-1 border-t border-gray-200 text-[10px] font-sans text-gray-700";
+                quickPlotControls.innerHTML = `
+                    <button type="button" onclick="event.stopPropagation(); quickResizePlot('${block.id}', -40)" class="px-1.5 py-0.5 bg-gray-100 hover:bg-gray-200 rounded font-bold cursor-pointer" title="تصغير الرسم">تصغير -</button>
+                    <button type="button" onclick="event.stopPropagation(); quickResizePlot('${block.id}', 40)" class="px-1.5 py-0.5 bg-gray-100 hover:bg-gray-200 rounded font-bold cursor-pointer" title="تكبير الرسم">تكبير +</button>
+                    <span class="mx-1 text-gray-300">|</span>
+                    <button type="button" onclick="event.stopPropagation(); quickAlignPlot('${block.id}', 'right')" class="px-1.5 py-0.5 bg-gray-100 hover:bg-teal-100 rounded cursor-pointer">يمين</button>
+                    <button type="button" onclick="event.stopPropagation(); quickAlignPlot('${block.id}', 'center')" class="px-1.5 py-0.5 bg-gray-100 hover:bg-teal-100 rounded cursor-pointer">وسط</button>
+                    <button type="button" onclick="event.stopPropagation(); quickAlignPlot('${block.id}', 'left')" class="px-1.5 py-0.5 bg-gray-100 hover:bg-teal-100 rounded cursor-pointer">يسار</button>
+                `;
+                plotContainer.appendChild(quickPlotControls);
+
+                plotContainer.addEventListener("click", () => openPlotBuilderModal(block.id));
+                wrapper.appendChild(plotContainer);
+
+                wrapper.drawPlot = () => { if (block.config) executeFunctionPlot(targetDiv, block.config); };
+
+            } else if (block.type === "table") {
+                const tableEl = document.createElement("table");
+                tableEl.className = "exam-table cursor-pointer";
+                tableEl.title = "انقر لتعديل جدول التغيرات أو الإشارة";
+
+                (block.data || []).forEach((row, rIdx) => {
+                    const tr = document.createElement("tr");
+                    row.forEach((cell, cIdx) => {
+                        const cellEl = document.createElement(rIdx === 0 || cIdx === 0 ? "th" : "td");
+                        cellEl.innerHTML = renderInlineTexStatic(String(cell));
+                        tr.appendChild(cellEl);
+                    });
+                    tableEl.appendChild(tr);
+                });
+
+                tableEl.addEventListener("click", () => openTableBuilderModal(block.id));
+                wrapper.appendChild(tableEl);
+
+            } else if (block.type === "hr") {
+                const hr = document.createElement("hr");
+                hr.className = "visual-hr";
+                wrapper.appendChild(hr);
+            }
+
+            return wrapper;
+        }
+
+        // دعم التنسيق الغني (Bold, Italic, Underline, Highlight) مع الحفاظ على معادلات KaTeX
+        function renderRichTextWithInteractiveMath(htmlOrText, blockId) {
+            let mathIdx = 0;
+            const raw = String(htmlOrText || "");
+            return raw.replace(/\$([^\$\n]+?)\$/g, (_, source) => {
+                const rawTex = decodeEntities(source);
+                const idx = mathIdx++;
+                let rendered = rawTex;
+                try {
+                    rendered = katex.renderToString(rawTex, { displayMode: false, throwOnError: false });
+                } catch {}
+                return `<span class="inline-math-chip" contenteditable="false" data-math-idx="${idx}" data-tex="${escapeHtml(rawTex)}" title="انقر لتعديل المعادلة">${rendered}</span>`;
+            });
+        }
+
+        function extractRichTextWithTexFromEditable(editableEl) {
+            const clone = editableEl.cloneNode(true);
+            clone.querySelectorAll(".inline-math-chip").forEach(chip => {
+                const tex = chip.getAttribute("data-tex") || "";
+                const textNode = document.createTextNode(`$${tex}$`);
+                chip.replaceWith(textNode);
+            });
+            return clone.innerHTML;
+        }
+
+        // أدوات تنسيق النصوص الاحترافية (Bold, Italic, Underline, Alignment, Block Font Size)
+        function execRichFormat(command, value = null) {
+            document.execCommand(command, false, value);
+            if (activeBlockId) {
+                const editable = document.querySelector(`.visual-block[data-block-id="${activeBlockId}"] .editable-text`);
+                const blk = docBlocks.find(b => b.id === activeBlockId);
+                if (editable && blk) {
+                    if (blk.type === "split-row") blk.leftText = extractRichTextWithTexFromEditable(editable);
+                    else blk.text = extractRichTextWithTexFromEditable(editable);
+                    syncBackgroundCode();
+                }
+            }
+        }
+
+        function setBlockAlignment(align) {
+            if (!activeBlockId) {
+                showToast("انقر أولاً على الفقرة المراد محاذاتها");
+                return;
+            }
+            const blk = docBlocks.find(b => b.id === activeBlockId);
+            if (blk) {
+                blk.align = align;
+                renderVisualDocument();
+                focusBlockById(blk.id);
+            }
+        }
+
+        function setBlockFontSize(sizeVal) {
+            if (!activeBlockId) {
+                showToast("انقر أولاً على الفقرة المراد تغيير حجم خطها");
+                return;
+            }
+            const blk = docBlocks.find(b => b.id === activeBlockId);
+            if (blk) {
+                blk.fontSize = sizeVal || null;
+                renderVisualDocument();
+                focusBlockById(blk.id);
+            }
+        }
+
+        function insertSplitLayoutBlock() {
+            const newBlk = {
+                id: uid(),
+                type: "split-row",
+                ratio: "55% 45%",
+                reversed: false,
+                leftText: "نعتبر الدالة $f$ المعرفة على المجال $[-3; 3]$ بتمثيلها البياني $(C_f)$ المقابل:<br><b>1.</b> بقراءة بيانية، عين صور الأعداد $-2$، $0$ و $2$.<br><b>2.</b> شكل جدول تغيرات الدالة $f$.",
+                plotConfig: {
+                    caption: "الشكل المقابل: $(C_f)$",
+                    functions: [{ fn: "x^2 - 2", style: "solid", color: "#000000", width: 2 }],
+                    points: [{ x: 0, y: -2, label: "S" }],
+                    xDomain: [-3, 3], yDomain: [-3, 6], vAsym: [], hAsym: [],
+                    width: 280, height: 195, align: "center", xLabel: "x", yLabel: "y", grid: true
+                }
+            };
+            const idx = insertIndex();
+            docBlocks.splice(idx + 1, 0, newBlk);
+            renderVisualDocument();
+            showToast("تم إدراج تخطيط عمودين (نص بجانب رسم بياني)");
+        }
+
+        function updateSplitRatio(blockId, ratio) {
+            const blk = docBlocks.find(b => b.id === blockId);
+            if (blk) {
+                blk.ratio = ratio;
+                renderVisualDocument();
+            }
+        }
+
+        function swapSplitColumns(blockId) {
+            const blk = docBlocks.find(b => b.id === blockId);
+            if (blk) {
+                blk.reversed = !blk.reversed;
+                renderVisualDocument();
+            }
+        }
+
+        function quickResizePlot(blockId, deltaWidth) {
+            const blk = docBlocks.find(b => b.id === blockId);
+            if (blk && blk.config) {
+                const newW = Math.min(650, Math.max(180, (blk.config.width || 440) + deltaWidth));
+                const aspect = (blk.config.height || 260) / (blk.config.width || 440);
+                blk.config.width = newW;
+                blk.config.height = Math.round(newW * aspect);
+                renderVisualDocument();
+            }
+        }
+
+        function quickAlignPlot(blockId, align) {
+            const blk = docBlocks.find(b => b.id === blockId);
+            if (blk && blk.config) {
+                blk.config.align = align;
+                renderVisualDocument();
+            }
+        }
+
+        function attachInlineMathClickHandlers(containerEl, blockId) {
+            containerEl.querySelectorAll(".inline-math-chip").forEach(chip => {
+                chip.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    const idx = parseInt(chip.getAttribute("data-math-idx"), 10);
+                    const tex = chip.getAttribute("data-tex");
+                    editingInlineMathRef = { blockId, mathIndex: idx };
+                    openMathBuilderModal("inline-edit", blockId, tex);
+                });
+            });
+        }
+
+        // استخراج النص مع الحفاظ على صيغ $...$ المخفية في الخلفية
+        function extractTextWithTexFromEditable(editableEl) {
+            let result = "";
+            editableEl.childNodes.forEach(node => {
+                if (node.nodeType === Node.TEXT_NODE) {
+                    result += node.textContent;
+                } else if (node.nodeType === Node.ELEMENT_NODE) {
+                    if (node.classList.contains("inline-math-chip")) {
+                        result += `$${node.getAttribute("data-tex")}$`;
+                    } else if (node.tagName === "BR") {
+                        result += "\n";
+                    } else {
+                        result += extractTextWithTexFromEditable(node);
+                    }
+                }
+            });
+            return result;
+        }
+
+        function renderInlineTexStatic(str) {
+            let out = String(str).replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+            out = out.replace(/\$([^\$\n]+?)\$/g, (_, tex) => {
+                try {
+                    return katex.renderToString(tex, { displayMode: false, throwOnError: false });
+                } catch {
+                    return tex;
+                }
+            });
+            return out;
+        }
+
+        function focusBlockById(blockId) {
+            setTimeout(() => {
+                const wrapper = document.querySelector(`.visual-block[data-block-id="${blockId}"] .editable-text`);
+                if (wrapper) {
+                    wrapper.focus();
+                }
+            }, 30);
+        }
+
+        // 5. مخطط الوثيقة الجانبي (Document Outline بأسلوب Typst)
+        function renderDocumentOutline() {
+            const listEl = document.getElementById("documentOutlineList");
+            if (!listEl) return;
+
+            let pageNum = 1;
+            let itemsHTML = `
+                <div onclick="openHeaderModal()" class="p-2 rounded-md bg-white border border-gray-200 hover:border-teal-500 cursor-pointer flex items-center gap-2 font-bold text-gray-800">
+                    <i data-lucide="building-2" class="w-3.5 h-3.5 text-amber-600"></i>
+                    <span class="truncate">ترويسة المؤسسة (ص 1)</span>
+                </div>
+            `;
+
+            docBlocks.forEach((blk) => {
+                if (blk.type === "pagebreak") {
+                    pageNum++;
+                    itemsHTML += `
+                        <div class="px-2 py-1 text-[10px] font-extrabold text-rose-700 bg-rose-50 rounded flex items-center justify-between">
+                            <span>— بداية الصفحة ${pageNum} —</span>
+                        </div>
+                    `;
+                } else if (blk.type === "heading") {
+                    itemsHTML += `
+                        <div onclick="scrollToBlock('${blk.id}')" class="p-2 rounded-md hover:bg-teal-100/70 cursor-pointer flex items-center gap-2 font-bold text-gray-800">
+                            <i data-lucide="bookmark" class="w-3.5 h-3.5 text-[#15808d] shrink-0"></i>
+                            <span class="truncate">${escapeHtml(plainText(blk.text))}</span>
+                        </div>
+                    `;
+                } else if (blk.type === "plot") {
+                    itemsHTML += `
+                        <div onclick="openPlotBuilderModal('${blk.id}')" class="p-1.5 pr-5 rounded-md hover:bg-emerald-100/70 cursor-pointer flex items-center gap-1.5 text-emerald-800 font-semibold">
+                            <i data-lucide="trending-up" class="w-3 h-3 shrink-0"></i>
+                            <span class="truncate">منحنى بياني</span>
+                        </div>
+                    `;
+                } else if (blk.type === "table") {
+                    itemsHTML += `
+                        <div onclick="openTableBuilderModal('${blk.id}')" class="p-1.5 pr-5 rounded-md hover:bg-amber-100/70 cursor-pointer flex items-center gap-1.5 text-amber-800 font-semibold">
+                            <i data-lucide="table" class="w-3 h-3 shrink-0"></i>
+                            <span class="truncate">جدول تغيرات / إشارة</span>
+                        </div>
+                    `;
+                }
+            });
+
+            listEl.innerHTML = itemsHTML;
+            lucide.createIcons();
+        }
+
+        function scrollToBlock(blockId) {
+            const el = document.querySelector(`.visual-block[data-block-id="${blockId}"]`);
+            if (el) {
+                el.scrollIntoView({ behavior: "smooth", block: "center" });
+                el.classList.add("is-focused");
+            }
+        }
+
+        // 6. إدارة الكتل البصرية (إضافة، حذف، تحريك، اختصارات /)
+        function insertVisualBlock(type, defaultText = "") {
+            const newBlk = { id: uid(), type, text: defaultText };
+            const idx = insertIndex();
+            docBlocks.splice(idx + 1, 0, newBlk);
+            renderVisualDocument();
+            if (type === "heading" || type === "paragraph") {
+                focusBlockById(newBlk.id);
+            }
+        }
+
+        function insertBlockAfter(index, type) {
+            const newBlk = { id: uid(), type, text: "" };
+            docBlocks.splice(index + 1, 0, newBlk);
+            renderVisualDocument();
+            focusBlockById(newBlk.id);
+        }
+
+        function moveBlock(index, direction) {
+            const targetIdx = index + direction;
+            if (targetIdx < 0 || targetIdx >= docBlocks.length) return;
+            const temp = docBlocks[index];
+            docBlocks[index] = docBlocks[targetIdx];
+            docBlocks[targetIdx] = temp;
+            renderVisualDocument();
+        }
+
+        function deleteBlockById(blockId) {
+            docBlocks = docBlocks.filter(b => b.id !== blockId);
+            if (docBlocks.length === 0) {
+                docBlocks.push({ id: uid(), type: "paragraph", text: "" });
+            }
+            renderVisualDocument();
+            showToast("تم حذف العنصر من الورقة");
+        }
+
+        // قائمة الاختصارات السريعة / بأسلوب Typst
+        let slashTargetBlockId = null;
+        function openSlashMenuNearElement(el, blockId) {
+            slashTargetBlockId = blockId;
+            const rect = el.getBoundingClientRect();
+            const menu = document.getElementById("slashMenu");
+            menu.style.top = `${Math.min(window.innerHeight - 260, rect.bottom + 6)}px`;
+            menu.style.left = `${Math.max(20, rect.left + 20)}px`;
+            menu.classList.remove("hidden");
+            lucide.createIcons();
+        }
+
+        function executeSlashCommand(cmd) {
+            document.getElementById("slashMenu").classList.add("hidden");
+            // إزالة علامة / من نهاية الكتلة المستهدفة
+            if (slashTargetBlockId) {
+                const blk = docBlocks.find(b => b.id === slashTargetBlockId);
+                if (blk && typeof blk.text === "string" && blk.text.endsWith("/")) {
+                    blk.text = blk.text.slice(0, -1);
+                }
+                activeBlockId = slashTargetBlockId;
+            }
+            renderVisualDocument();
+
+            if (cmd === "math-inline") openMathBuilderModal("inline", null);
+            else if (cmd === "math-block") openMathBuilderModal("block", null);
+            else if (cmd === "plot") openPlotBuilderModal(null);
+            else if (cmd === "table") openTableBuilderModal(null);
+            else if (cmd === "heading") insertVisualBlock("heading", "تمرين جديد: (05 نقاط)");
+            else if (cmd === "pagebreak") insertVisualBlock("pagebreak", "");
+        }
+
+        // 7. توليد الكود المصدري في الخلفية تلقائياً (Background Code Sync)
+        function syncBackgroundCode() {
+            const output = document.getElementById("backgroundCodeOutput");
+            if (!output) return;
+
+            const lines = docBlocks.map(b => {
+                if (b.type === "heading") return `## ${b.text}`;
+                if (b.type === "subheading") return `### ${b.text}`;
+                if (b.type === "ordered-item") return `1. ${b.text}`;
+                if (b.type === "callout") return `> ${b.text}`;
+                if (b.type === "split-row") return `${b.leftText}\n\n\`\`\`plot-json\n${JSON.stringify(b.plotConfig)}\n\`\`\``;
+                if (b.type === "paragraph") return b.text;
+                if (b.type === "list-item") return `- ${b.text}`;
+                if (b.type === "math-block") return `$$\n${b.tex}\n$$`;
+                if (b.type === "plot") return `\`\`\`plot-json\n${JSON.stringify(b.config, null, 2)}\n\`\`\``;
+                if (b.type === "table") return `\`\`\`table-json\n${JSON.stringify(b.data)}\n\`\`\``;
+                if (b.type === "hr") return `---`;
+                if (b.type === "pagebreak") return `---pagebreak---`;
+                return "";
+            });
+
+            output.value = lines.join("\n\n");
+        }
+
+        function toggleBackgroundCodeDrawer() {
+            const drawer = document.getElementById("backgroundCodeDrawer");
+            drawer.classList.toggle("hidden");
+            syncBackgroundCode();
+        }
+
+        function copyBackgroundCode() {
+            const ta = document.getElementById("backgroundCodeOutput");
+            ta.select();
+            document.execCommand("copy");
+            showToast("تم نسخ الكود المصدري المولد في الخلفية");
+        }
+
+        // 8. علبة حوار ترويسة الورقة
+        function openHeaderModal() {
+            const modal = document.getElementById("headerModal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        }
+
+        function closeHeaderModal() {
+            const modal = document.getElementById("headerModal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+        }
+
+        function saveHeaderModal() {
+            closeHeaderModal();
+            renderVisualDocument();
+            showToast("تم تحديث ترويسة الورقة الرسمية");
+        }
+
+        // 9. علبة حوار المعادلات الرياضية (إدراج وتعديل سطري أو مستقل)
+        let mathModalMode = "block"; // 'inline' | 'block' | 'inline-edit'
+        function openMathBuilderModal(mode = "block", blockId = null, existingTex = null) {
+            mathModalMode = mode;
+            editingBlockId = blockId;
+            const modal = document.getElementById("mathModal");
+            const input = document.getElementById("mathBuilderInput");
+
+            if (mode === "block" && blockId) {
+                const blk = docBlocks.find(b => b.id === blockId);
+                input.value = blk ? blk.tex : "";
+                document.querySelector('input[name="mathDisplayType"][value="block"]').checked = true;
+            } else if (mode === "inline-edit" && existingTex !== null) {
+                input.value = existingTex;
+                document.querySelector('input[name="mathDisplayType"][value="inline"]').checked = true;
+            } else {
+                input.value = mode === "inline" ? "f(x) = x^2 - 2x + 1" : "\\lim_{x \\to +\\infty} \\frac{2x + 1}{x - 1} = 2";
+                document.querySelector(`input[name="mathDisplayType"][value="${mode === "inline" ? "inline" : "block"}"]`).checked = true;
+            }
+
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+            updateMathBuilderPreview();
+        }
+
+        function closeMathBuilderModal() {
+            const modal = document.getElementById("mathModal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+            editingBlockId = null;
+            editingInlineMathRef = null;
+        }
+
+        function appendMathBuilder(snippet) {
+            const input = document.getElementById("mathBuilderInput");
+            input.setRangeText(snippet, input.selectionStart, input.selectionEnd, "end");
+            input.focus();
+            updateMathBuilderPreview();
+        }
+
+        function updateMathBuilderPreview() {
+            const tex = document.getElementById("mathBuilderInput").value;
+            const isBlock = document.querySelector('input[name="mathDisplayType"]:checked').value === "block";
+            const preview = document.getElementById("mathBuilderPreview");
+            try {
+                preview.innerHTML = katex.renderToString(tex, { displayMode: isBlock, throwOnError: false });
+            } catch {
+                preview.textContent = tex;
+            }
+        }
+
+        function saveMathFromModal() {
+            const tex = document.getElementById("mathBuilderInput").value.trim();
+            const isBlock = document.querySelector('input[name="mathDisplayType"]:checked').value === "block";
+            if (!tex) return;
+
+            if (mathModalMode === "inline-edit" && editingInlineMathRef) {
+                const blk = docBlocks.find(b => b.id === editingInlineMathRef.blockId);
+                if (blk) {
+                    let count = 0;
+                    const key = blk.type === "split-row" ? "leftText" : "text";
+                    blk[key] = blk[key].replace(/\$([^\$\n]+?)\$/g, (m) => {
+                        if (count++ === editingInlineMathRef.mathIndex) return `$${tex}$`;
+                        return m;
+                    });
+                }
+            } else if (editingBlockId && mathModalMode === "block") {
+                const blk = docBlocks.find(b => b.id === editingBlockId);
+                if (blk) blk.tex = tex;
+            } else if (isBlock) {
+                const newBlk = { id: uid(), type: "math-block", tex };
+                const idx = insertIndex();
+                docBlocks.splice(idx + 1, 0, newBlk);
+            } else {
+                insertInlineMath(tex);
+            }
+
+            closeMathBuilderModal();
+            renderVisualDocument();
+            showToast("تم إدراج المعادلة الرياضية في الورقة");
+        }
+
+        // 10. علبة حوار المنحنيات البيانية (Function Plot)
+        function openPlotBuilderModal(blockId = null) {
+            editingBlockId = blockId;
+            const modal = document.getElementById("plotModal");
+
+            let cfg = {
+                caption: "التمثيل البياني $(C_f)$ في معلم متعامد ومتجانس",
+                functions: [{ fn: "x^3 - 3*x", style: "solid", color: "#000000", width: 2 }],
+                points: [],
+                xDomain: [-4, 4], yDomain: [-4, 4], vAsym: [], hAsym: [],
+                width: 460, height: 270, xLabel: "x", yLabel: "y", grid: true
+            };
+
+            if (blockId) {
+                const blk = docBlocks.find(b => b.id === blockId);
+                if (blk) {
+                    const sourceCfg = blk.type === "split-row" ? blk.plotConfig : blk.config;
+                    if (sourceCfg) cfg = JSON.parse(JSON.stringify(sourceCfg));
+                }
+            }
+
+            document.getElementById("plotCaption").value = cfg.caption || "";
+            document.getElementById("plotXMin").value = cfg.xDomain[0];
+            document.getElementById("plotXMax").value = cfg.xDomain[1];
+            document.getElementById("plotYMin").value = cfg.yDomain[0];
+            document.getElementById("plotYMax").value = cfg.yDomain[1];
+            document.getElementById("plotWidth").value = cfg.width || 440;
+            document.getElementById("plotHeight").value = cfg.height || 260;
+            document.getElementById("plotAlign").value = cfg.align || "center";
+            document.getElementById("plotXLabel").value = cfg.xLabel || "x";
+            document.getElementById("plotYLabel").value = cfg.yLabel || "y";
+            document.getElementById("plotVAsym").value = (cfg.vAsym || []).join(", ");
+            document.getElementById("plotHAsym").value = (cfg.hAsym || []).join(", ");
+            document.getElementById("plotGrid").checked = cfg.grid !== false;
+
+            const fnContainer = document.getElementById("plotFunctionsContainer");
+            fnContainer.innerHTML = "";
+            (cfg.functions.length ? cfg.functions : [{ fn: "", style: "solid", color: "#000000", width: 2 }])
+                .forEach(f => addPlotFunctionRow(f));
+
+            const ptContainer = document.getElementById("plotPointsContainer");
+            ptContainer.innerHTML = "";
+            (cfg.points || []).forEach(p => addPlotPointRow(p));
+
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+            lucide.createIcons();
+            updateLivePlotPreview();
+        }
+
+        function closePlotBuilderModal() {
+            const modal = document.getElementById("plotModal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+            editingBlockId = null;
+        }
+
+        function addPlotFunctionRow(data = { fn: "", style: "solid", color: "#000000", width: 2 }) {
+            const container = document.getElementById("plotFunctionsContainer");
+            const row = document.createElement("div");
+            row.className = "flex items-center gap-1.5 bg-white p-1.5 rounded border border-gray-300";
+            row.innerHTML = `
+                <input type="text" value="${escapeHtml(data.fn || '')}" oninput="updateLivePlotPreview()" dir="ltr" placeholder="صيغة الدالة مثل: x^2 - 1" class="plot-fn-expr flex-1 border border-gray-200 rounded px-2 py-1 font-mono text-xs">
+                <select onchange="updateLivePlotPreview()" class="plot-fn-style border border-gray-200 rounded px-1.5 py-1 text-xs">
+                    <option value="solid" ${data.style === 'solid' ? 'selected' : ''}>خط متصل</option>
+                    <option value="dashed" ${data.style === 'dashed' ? 'selected' : ''}>خط متقطع (مماس/مقارب)</option>
+                </select>
+                <select onchange="updateLivePlotPreview()" class="plot-fn-color border border-gray-200 rounded px-1.5 py-1 text-xs">
+                    <option value="#000000" ${data.color === '#000000' ? 'selected' : ''}>أسود</option>
+                    <option value="#374151" ${data.color === '#374151' ? 'selected' : ''}>رمادي داكن</option>
+                    <option value="#15808d" ${data.color === '#15808d' ? 'selected' : ''}>أزرق بترولي</option>
+                    <option value="#dc2626" ${data.color === '#dc2626' ? 'selected' : ''}>أحمر</option>
+                </select>
+                <button type="button" onclick="this.parentElement.remove(); updateLivePlotPreview()" class="text-rose-600 hover:bg-rose-50 p-1 rounded cursor-pointer">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+            `;
+            container.appendChild(row);
+            lucide.createIcons();
+        }
+
+        function addPlotPointRow(data = { x: 0, y: 0, label: "A" }) {
+            const container = document.getElementById("plotPointsContainer");
+            const row = document.createElement("div");
+            row.className = "flex items-center gap-1.5 bg-white p-1.5 rounded border border-gray-300";
+            row.innerHTML = `
+                <span class="text-[11px] font-bold text-gray-600">x:</span>
+                <input type="number" step="0.1" value="${data.x ?? 0}" oninput="updateLivePlotPreview()" dir="ltr" class="plot-pt-x w-16 border border-gray-200 rounded px-1.5 py-1 font-mono text-center">
+                <span class="text-[11px] font-bold text-gray-600">y:</span>
+                <input type="number" step="0.1" value="${data.y ?? 0}" oninput="updateLivePlotPreview()" dir="ltr" class="plot-pt-y w-16 border border-gray-200 rounded px-1.5 py-1 font-mono text-center">
+                <span class="text-[11px] font-bold text-gray-600">التسمية:</span>
+                <input type="text" value="${escapeHtml(data.label || '')}" oninput="updateLivePlotPreview()" dir="ltr" placeholder="A(0,1)" class="plot-pt-label flex-1 border border-gray-200 rounded px-2 py-1 font-mono">
+                <button type="button" onclick="this.parentElement.remove(); updateLivePlotPreview()" class="text-rose-600 hover:bg-rose-50 p-1 rounded cursor-pointer">
+                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+            `;
+            container.appendChild(row);
+            lucide.createIcons();
+        }
+
+        function getPlotConfigFromModal() {
+            const functions = [];
+            document.querySelectorAll("#plotFunctionsContainer > div").forEach(row => {
+                const fn = row.querySelector(".plot-fn-expr").value.trim();
+                if (fn) {
+                    functions.push({
+                        fn,
+                        style: row.querySelector(".plot-fn-style").value,
+                        color: row.querySelector(".plot-fn-color").value,
+                        width: 2
+                    });
+                }
+            });
+
+            const points = [];
+            document.querySelectorAll("#plotPointsContainer > div").forEach(row => {
+                const x = parseFloat(row.querySelector(".plot-pt-x").value);
+                const y = parseFloat(row.querySelector(".plot-pt-y").value);
+                const label = row.querySelector(".plot-pt-label").value.trim();
+                if (!isNaN(x) && !isNaN(y)) points.push({ x, y, label });
+            });
+
+            const vAsymRaw = document.getElementById("plotVAsym").value.trim();
+            const hAsymRaw = document.getElementById("plotHAsym").value.trim();
+
+            return {
+                caption: document.getElementById("plotCaption").value.trim(),
+                functions,
+                points,
+                xDomain: [numOr("plotXMin", -4), numOr("plotXMax", 4)],
+                yDomain: [numOr("plotYMin", -4), numOr("plotYMax", 4)],
+                vAsym: vAsymRaw ? vAsymRaw.split(",").map(s => parseFloat(s.trim())).filter(n => !isNaN(n)) : [],
+                hAsym: hAsymRaw ? hAsymRaw.split(",").map(s => parseFloat(s.trim())).filter(n => !isNaN(n)) : [],
+                width: parseInt(document.getElementById("plotWidth").value, 10) || 440,
+                height: parseInt(document.getElementById("plotHeight").value, 10) || 260,
+                align: document.getElementById("plotAlign").value || "center",
+                xLabel: document.getElementById("plotXLabel").value.trim() || "x",
+                yLabel: document.getElementById("plotYLabel").value.trim() || "y",
+                grid: document.getElementById("plotGrid").checked
+            };
+        }
+
+        function updateLivePlotPreview() {
+            const target = document.getElementById("modalPlotPreview");
+            const capEl = document.getElementById("modalPlotCaptionPreview");
+            const cfg = getPlotConfigFromModal();
+            executeFunctionPlot(target, cfg);
+            capEl.innerHTML = renderInlineTexStatic(cfg.caption);
+        }
+
+        function executeFunctionPlot(targetElement, cfg) {
+            targetElement.innerHTML = "";
+            const dataSeries = [];
+
+            (cfg.functions || []).forEach(f => {
+                if (f.fn && f.fn.trim()) {
+                    dataSeries.push({
+                        fn: f.fn.trim(),
+                        color: f.color || "#000000",
+                        graphType: "polyline",
+                        attr: {
+                            "stroke-width": f.width || 2,
+                            "stroke-dasharray": f.style === "dashed" ? "6,4" : "none"
+                        }
+                    });
+                }
+            });
+
+            const validPoints = (cfg.points || []).filter(p => !isNaN(parseFloat(p.x)) && !isNaN(parseFloat(p.y)));
+            if (validPoints.length > 0) {
+                dataSeries.push({
+                    points: validPoints.map(p => [parseFloat(p.x), parseFloat(p.y)]),
+                    fnType: "points",
+                    graphType: "scatter",
+                    color: "#000000",
+                    attr: { r: 3.5 }
+                });
+            }
+
+            const annotations = [];
+            (cfg.vAsym || []).forEach(xVal => { if (!isNaN(parseFloat(xVal))) annotations.push({ x: parseFloat(xVal), text: `x=${xVal}` }); });
+            (cfg.hAsym || []).forEach(yVal => { if (!isNaN(parseFloat(yVal))) annotations.push({ y: parseFloat(yVal), text: `y=${yVal}` }); });
+
+            try {
+                const instance = functionPlot({
+                    target: targetElement,
+                    width: cfg.width || 460,
+                    height: cfg.height || 270,
+                    grid: cfg.grid !== false,
+                    xAxis: { domain: cfg.xDomain || [-5, 5], label: cfg.xLabel || "x" },
+                    yAxis: { domain: cfg.yDomain || [-5, 5], label: cfg.yLabel || "y" },
+                    data: dataSeries,
+                    annotations
+                });
+
+                if (validPoints.length > 0 && instance && instance.canvas) {
+                    const xScale = instance.meta.xScale;
+                    const yScale = instance.meta.yScale;
+                    validPoints.forEach(pt => {
+                        if (pt.label) {
+                            instance.canvas.append("text")
+                                .attr("x", xScale(parseFloat(pt.x)) + 6)
+                                .attr("y", yScale(parseFloat(pt.y)) - 6)
+                                .style("font-weight", "bold")
+                                .style("font-size", "12px")
+                                .text(pt.label);
+                        }
+                    });
+                }
+            } catch (err) {
+                targetElement.innerHTML = `<div class="text-xs text-red-600 p-2">تعذر رسم الدالة: ${err.message}</div>`;
+            }
+        }
+
+        function savePlotFromModal() {
+            const cfg = getPlotConfigFromModal();
+            if (editingBlockId) {
+                const blk = docBlocks.find(b => b.id === editingBlockId);
+                if (blk) {
+                    if (blk.type === "split-row") blk.plotConfig = cfg;
+                    else blk.config = cfg;
+                }
+                showToast("تم تحديث المنحنى البياني بنجاح");
+            } else {
+                const newBlk = { id: uid(), type: "plot", config: cfg };
+                const idx = insertIndex();
+                docBlocks.splice(idx + 1, 0, newBlk);
+                showToast("تم إدراج المنحنى البياني في الورقة");
+            }
+            closePlotBuilderModal();
+            renderVisualDocument();
+        }
+
+        // 11. علبة حوار جدول التغيرات والإشارة (Table Builder)
+        function openTableBuilderModal(blockId = null) {
+            editingBlockId = blockId;
+            const modal = document.getElementById("tableModal");
+
+            if (blockId) {
+                const blk = docBlocks.find(b => b.id === blockId);
+                if (blk && Array.isArray(blk.data)) {
+                    tableBuilderData = JSON.parse(JSON.stringify(blk.data));
+                } else {
+                    loadTablePreset("variation");
+                }
+            } else {
+                loadTablePreset("variation");
+            }
+
+            renderTableBuilderGrid();
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        }
+
+        function closeTableBuilderModal() {
+            const modal = document.getElementById("tableModal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+            editingBlockId = null;
+        }
+
+        function loadTablePreset(type) {
+            if (type === "sign") {
+                tableBuilderData = [
+                    ["$x$", "$-\\infty$", "", "$x_1$", "", "$x_2$", "", "$+\\infty$"],
+                    ["**إشارة $f(x)$**", "", "$+$", "$0$", "$-$", "$0$", "$+$", ""]
+                ];
+            } else {
+                tableBuilderData = [
+                    ["$x$", "$-\\infty$", "", "$x_0$", "", "$+\\infty$"],
+                    ["**$f'(x)$**", "", "$-$", "$0$", "$+$", ""],
+                    ["**$f(x)$**", "$+\\infty$", "$\\searrow$", "$f(x_0)$", "$\\nearrow$", "$+\\infty$"]
+                ];
+            }
+            renderTableBuilderGrid();
+        }
+
+        function renderTableBuilderGrid() {
+            const grid = document.getElementById("tableBuilderGrid");
+            grid.innerHTML = tableBuilderData.map((row, r) => `
+                <tr>
+                    ${row.map((cell, c) => `
+                        <td class="border border-gray-300 p-1 ${r === 0 || c === 0 ? 'bg-gray-100' : 'bg-white'}">
+                            <input type="text" value="${escapeHtml(cell)}"
+                                onfocus="activeTableCell = {r: ${r}, c: ${c}}"
+                                oninput="tableBuilderData[${r}][${c}] = this.value; updateTableBuilderLivePreview()"
+                                class="w-full text-center font-mono text-xs p-1 outline-none bg-transparent">
+                        </td>
+                    `).join("")}
+                </tr>
+            `).join("");
+            updateTableBuilderLivePreview();
+        }
+
+        function updateTableBuilderLivePreview() {
+            const preview = document.getElementById("tableBuilderPreview");
+            preview.innerHTML = `<table class="exam-table">${tableBuilderData.map((row, r) => `
+                <tr>${row.map((cell, c) => {
+                    const tag = (r === 0 || c === 0) ? "th" : "td";
+                    return `<${tag}>${renderInlineTexStatic(cell)}</${tag}>`;
+                }).join("")}</tr>
+            `).join("")}</table>`;
+        }
+
+        function insertSymbolIntoActiveCell(sym) {
+            const { r, c } = activeTableCell;
+            if (tableBuilderData[r] && tableBuilderData[r][c] !== undefined) {
+                tableBuilderData[r][c] = sym;
+                renderTableBuilderGrid();
+            }
+        }
+
+        function addTableColumn() { tableBuilderData.forEach(row => row.push("")); renderTableBuilderGrid(); }
+        function removeTableColumn() { if (tableBuilderData[0].length > 2) { tableBuilderData.forEach(row => row.pop()); renderTableBuilderGrid(); } }
+        function addTableRow() { tableBuilderData.push(Array(tableBuilderData[0].length).fill("")); renderTableBuilderGrid(); }
+        function removeTableRow() { if (tableBuilderData.length > 2) { tableBuilderData.pop(); renderTableBuilderGrid(); } }
+
+        function saveTableFromModal() {
+            if (editingBlockId) {
+                const blk = docBlocks.find(b => b.id === editingBlockId);
+                if (blk) blk.data = JSON.parse(JSON.stringify(tableBuilderData));
+                showToast("تم تحديث الجدول الرياضي");
+            } else {
+                const newBlk = { id: uid(), type: "table", data: JSON.parse(JSON.stringify(tableBuilderData)) };
+                const idx = insertIndex();
+                docBlocks.splice(idx + 1, 0, newBlk);
+                showToast("تم إدراج الجدول في الورقة");
+            }
+            closeTableBuilderModal();
+            renderVisualDocument();
+        }
+
+        // 12. قاعدة البيانات Dexie.js وحفظ/فتح الوثائق
+        async function refreshSavedCount() {
+            const count = await db.exams.count();
+            const badge = document.getElementById("savedCountBadge");
+            if (badge) badge.textContent = count;
+        }
+
+        function getCurrentHeaderObject() {
+            return {
+                directorate: document.getElementById("hdrDirectorate").value,
+                school: document.getElementById("hdrSchool").value,
+                level: document.getElementById("hdrLevel").value,
+                year: document.getElementById("hdrYear").value,
+                duration: document.getElementById("hdrDuration").value,
+                banner: document.getElementById("hdrExamBanner").value
+            };
+        }
+
+        function applyHeaderObject(header) {
+            if (!header) return;
+            document.getElementById("hdrDirectorate").value = header.directorate || "";
+            document.getElementById("hdrSchool").value = header.school || "";
+            document.getElementById("hdrLevel").value = header.level || "";
+            document.getElementById("hdrYear").value = header.year || "";
+            document.getElementById("hdrDuration").value = header.duration || "";
+            document.getElementById("hdrExamBanner").value = header.banner || "";
+        }
+
+        async function saveCurrentExam(saveAsNew = false) {
+            const title = document.getElementById("docTitleInput").value.trim() || "موضوع اختبار بدون عنوان";
+            const headerData = getCurrentHeaderObject();
+            const nowIso = new Date().toISOString();
+
+            try {
+                if (!saveAsNew && currentExamId !== null) {
+                    await db.exams.update(currentExamId, {
+                        title,
+                        level: headerData.level,
+                        headerData,
+                        blocks: docBlocks,
+                        updatedAt: nowIso
+                    });
+                    showToast("تم حفظ التعديلات محلياً بنجاح");
+                } else {
+                    const newId = await db.exams.add({
+                        title,
+                        level: headerData.level,
+                        headerData,
+                        blocks: docBlocks,
+                        updatedAt: nowIso
+                    });
+                    currentExamId = newId;
+                    showToast("تم حفظ الموضوع في قاعدة البيانات");
+                }
+
+                document.getElementById("currentDocIdBadge").textContent = `محفوظ (#${currentExamId})`;
+                document.getElementById("saveStatusText").innerHTML = `
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span>
+                    <span>تم الحفظ (${new Date().toLocaleTimeString("ar-DZ", { hour: "2-digit", minute: "2-digit" })})</span>
+                `;
+                await refreshSavedCount();
+            } catch (err) {
+                showToast("حدث خطأ أثناء الحفظ: " + err.message);
+            }
+        }
+
+        function loadExamObject(exam) {
+            currentExamId = exam.id ?? null;
+            document.getElementById("docTitleInput").value = exam.title || "";
+            applyHeaderObject(exam.headerData);
+            docBlocks = Array.isArray(exam.blocks) && exam.blocks.length
+                ? JSON.parse(JSON.stringify(exam.blocks))
+                : [{ id: uid(), type: "paragraph", text: "" }];
+            document.getElementById("currentDocIdBadge").textContent = currentExamId ? `محفوظ (#${currentExamId})` : "وثيقة جديدة";
+            renderVisualDocument();
+        }
+
+        function loadPresetTemplate(templateKey) {
+            if (!templateKey || !PRESET_TEMPLATES[templateKey]) return;
+            const tpl = PRESET_TEMPLATES[templateKey];
+            currentExamId = null;
+            document.getElementById("docTitleInput").value = tpl.title;
+            applyHeaderObject(tpl.header);
+            docBlocks = JSON.parse(JSON.stringify(tpl.blocks)).map(b => ({ ...b, id: uid() }));
+            document.getElementById("currentDocIdBadge").textContent = "قالب جاهز";
+            document.getElementById("templateSelector").value = "";
+            renderVisualDocument();
+            showToast("تم تحميل القالب البصري بنجاح");
+        }
+
+        async function openSavedExamsModal() {
+            const modal = document.getElementById("savedExamsModal");
+            const listEl = document.getElementById("savedExamsList");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+
+            const exams = await db.exams.orderBy("updatedAt").reverse().toArray();
+            if (exams.length === 0) {
+                listEl.innerHTML = `<div class="text-center py-8 text-gray-500 text-sm">لا توجد مواضيع محفوظة حالياً.</div>`;
+                return;
+            }
+
+            listEl.innerHTML = exams.map(ex => {
+                const dateStr = new Date(ex.updatedAt).toLocaleString("ar-DZ");
+                return `
+                    <div class="flex items-center justify-between gap-3 p-3 bg-gray-50 hover:bg-teal-50/60 border border-gray-200 rounded-lg transition">
+                        <div class="flex-1">
+                            <div class="font-bold text-sm text-gray-900">${escapeHtml(ex.title)}</div>
+                            <div class="text-xs text-gray-500 mt-0.5 flex flex-wrap gap-3">
+                                <span>المستوى: ${escapeHtml(ex.level || "غير محدد")}</span>
+                                <span>آخر تعديل: ${dateStr}</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="openExamById(${ex.id})" class="px-3 py-1.5 bg-[#15808d] hover:bg-[#0f5f69] text-white rounded text-xs font-bold cursor-pointer">فتح</button>
+                            <button onclick="deleteExamById(${ex.id})" class="px-2.5 py-1.5 bg-rose-100 hover:bg-rose-600 text-rose-700 hover:text-white rounded text-xs font-bold cursor-pointer">حذف</button>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function closeSavedExamsModal() {
+            const modal = document.getElementById("savedExamsModal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+        }
+
+        async function openExamById(id) {
+            const exam = await db.exams.get(id);
+            if (exam) {
+                loadExamObject(exam);
+                closeSavedExamsModal();
+                showToast(`تم فتح: ${exam.title}`);
+            }
+        }
+
+        async function deleteExamById(id) {
+            await db.exams.delete(id);
+            if (currentExamId === id) {
+                currentExamId = null;
+                document.getElementById("currentDocIdBadge").textContent = "وثيقة جديدة";
+            }
+            await refreshSavedCount();
+            await openSavedExamsModal();
+            showToast("تم حذف الموضوع");
+        }
+
+        function changeSheetFontSize(delta) {
+            currentFontSize = Math.min(20, Math.max(12, currentFontSize + delta));
+            document.documentElement.style.setProperty("--sheet-font-size", `${currentFontSize}px`);
+            document.getElementById("fontSizeDisplay").textContent = currentFontSize;
+            renderVisualDocument();
+        }
+
+        function setPreviewZoom(zoomLevel) {
+            currentZoom = zoomLevel;
+            document.getElementById("pagesWrapper").style.transform = `scale(${zoomLevel})`;
+            showToast(`مستوى التكبير: ${Math.round(zoomLevel * 100)}%`);
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById("toastNotification");
+            const msgEl = document.getElementById("toastMessage");
+            msgEl.textContent = msg;
+            toast.classList.remove("translate-y-20", "opacity-0");
+            setTimeout(() => {
+                toast.classList.add("translate-y-20", "opacity-0");
+            }, 2600);
+        }
+
+        function numOr(id, fallback) {
+            const v = parseFloat(document.getElementById(id).value);
+            return Number.isFinite(v) ? v : fallback;
+        }
+        function decodeEntities(str) {
+            const t = document.createElement("textarea");
+            t.innerHTML = str;
+            return t.value.replace(/\u00a0/g, " ");
+        }
+        function plainText(html) {
+            return new DOMParser().parseFromString(String(html), "text/html").body.textContent;
+        }
+        function insertIndex() {
+            const i = docBlocks.findIndex(b => b.id === activeBlockId);
+            return i < 0 ? docBlocks.length - 1 : i;
+        }
+
+        // حفظ موضع المؤشر لإدراج المعادلة في مكانه
+        const CARET = "\u0001";
+        let savedCaret = null;
+        document.addEventListener("selectionchange", () => {
+            const sel = getSelection();
+            if (!sel.rangeCount) return;
+            let node = sel.anchorNode;
+            const host = (node.nodeType === 1 ? node : node.parentElement)?.closest("#pagesWrapper .editable-text");
+            if (!host) return;
+            const path = [];
+            while (node !== host) { path.unshift([...node.parentNode.childNodes].indexOf(node)); node = node.parentNode; }
+            const clone = host.cloneNode(true);
+            const target = path.reduce((n, i) => n.childNodes[i], clone);
+            const range = document.createRange();
+            range.setStart(target, sel.anchorOffset);
+            range.insertNode(document.createTextNode(CARET));
+            savedCaret = { blockId: host.closest(".visual-block").dataset.blockId, html: extractRichTextWithTexFromEditable(clone) };
+        });
+        function insertInlineMath(tex) {
+            const blk = docBlocks.find(b => b.id === activeBlockId && ("text" in b || "leftText" in b));
+            const math = `$${tex}$`;
+            if (!blk) {
+                docBlocks.splice(insertIndex() + 1, 0, { id: uid(), type: "paragraph", text: math + " " });
+                return;
+            }
+            const key = blk.type === "split-row" ? "leftText" : "text";
+            if (savedCaret && savedCaret.blockId === blk.id && plainText(savedCaret.html.replace(CARET, "")) === plainText(blk[key])) {
+                blk[key] = savedCaret.html.replace(CARET, () => math);
+            } else {
+                blk[key] += " " + math + " ";
+            }
+        }
+
+        // لصق نص عادي، وإعادة توزيع الصفحات بعد الكتابة
+        document.addEventListener("paste", e => {
+            if (!e.target.closest?.(".editable-text")) return;
+            e.preventDefault();
+            document.execCommand("insertText", false, e.clipboardData.getData("text/plain"));
+        });
+        document.addEventListener("focusout", () => setTimeout(() => {
+            if (document.activeElement?.closest("#pagesWrapper")) return;
+            const overflow = [...document.querySelectorAll(".sheet-content-area")].some(a => a.scrollHeight > a.clientHeight + 2 && a.children.length > 1);
+            if (overflow) renderVisualDocument();
+        }, 200));
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+    </script>
+</body>
+</html>
